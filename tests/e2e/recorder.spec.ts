@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { SAMPLE } from "../../scripts/local.ts";
-import { query } from "../harness.ts";
+import { execute, query } from "../harness.ts";
 import { chunksOf, expect, test, visit } from "./visit.ts";
 
 const FULL_SNAPSHOT = 2;
@@ -108,4 +108,110 @@ test("nothing is recorded before the events are accepted, or after a refusal", a
   await page.clock.runFor(30_000);
   await page.goto("about:blank");
   expect(sent("/v1/replay/")).toBe(1);
+});
+
+test.describe("limits", () => {
+  const MINUTE = 60_000;
+
+  /** A page that changes by itself every second, as one with a carousel does. */
+  async function visitMovingPage(page: Page) {
+    await page.clock.install();
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+      const main = document.querySelector("main");
+      let count = 0;
+      if (main) setInterval(() => { main.dataset.count = String(count++); }, 1000);
+    }));
+    const sessionId = await visit(page);
+    await recorded(page, sessionId, "Growing ferns indoors");
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    return sessionId;
+  }
+
+  /** Let time pass in steps, so that each chunk can be sent. */
+  async function pass(page: Page, ms: number, step = 10_000) {
+    for (let passed = 0; passed < ms; passed += step) {
+      await page.clock.runFor(step);
+      await page.waitForTimeout(15);
+    }
+    await page.waitForTimeout(200);
+  }
+
+  const snapshots = (sessionId: string) =>
+    chunksOf(sessionId).flatMap((chunk) => JSON.parse(chunk.text)).filter((event) => event.type === FULL_SNAPSHOT).length;
+
+  test("a chunk goes early at 200 KB", async ({ visitor }) => {
+    const page = await visitor.newPage();
+    const sessionId = await visitMovingPage(page);
+    const before = chunksOf(sessionId).length;
+    const add = (chars: number) => page.evaluate((length) => {
+      const text = document.createElement("p");
+      text.textContent = "fern ".repeat(length / 5);
+      document.body.append(text);
+    }, chars);
+    await add(100_000);
+    await page.waitForTimeout(300);
+    expect(chunksOf(sessionId)).toHaveLength(before);
+    await add(101_000);
+    await expect.poll(() => chunksOf(sessionId).length).toBe(before + 1);
+  });
+
+  test("recording pauses after 5 minutes without input, and starts again with a new snapshot", async ({ visitor }) => {
+    const page = await visitor.newPage();
+    const sessionId = await visitMovingPage(page);
+    await page.mouse.move(10, 10);
+    await pass(page, 4 * MINUTE);
+    const during = chunksOf(sessionId).length;
+    await pass(page, 1.5 * MINUTE);
+    const paused = chunksOf(sessionId).length;
+    expect(paused).toBeGreaterThan(during);
+    await pass(page, 5 * MINUTE);
+    expect(chunksOf(sessionId)).toHaveLength(paused);
+    expect(snapshots(sessionId)).toBe(1);
+
+    await page.mouse.move(20, 20);
+    await pass(page, 20_000);
+    expect(chunksOf(sessionId).length).toBeGreaterThan(paused);
+    expect(snapshots(sessionId)).toBe(2);
+  });
+
+  test("recording stops 60 minutes after the session began, and events continue", async ({ visitor }) => {
+    const page = await visitor.newPage();
+    const sessionId = await visitMovingPage(page);
+    for (let minute = 0; minute < 56; minute += 4) {
+      await page.mouse.move(minute, 10);
+      await page.clock.fastForward(4 * MINUTE);
+    }
+    await page.mouse.move(100, 10);
+    await pass(page, MINUTE);
+    const before = chunksOf(sessionId).length;
+    await pass(page, 20_000);
+    expect(chunksOf(sessionId).length).toBeGreaterThan(before);
+
+    await page.clock.fastForward(4 * MINUTE);
+    await pass(page, 20_000);
+    const after = chunksOf(sessionId).length;
+    await page.mouse.move(200, 10);
+    await pass(page, MINUTE);
+    // Nor does the next page of the same session record.
+    expect(await visit(page, "/?next")).toBe(sessionId);
+    await pass(page, 20_000);
+    await page.goto("about:blank");
+    await page.waitForTimeout(200);
+    expect(chunksOf(sessionId)).toHaveLength(after);
+    expect(query("SELECT pageview_count FROM sessions WHERE id = ?", sessionId)).toEqual([{ pageview_count: 2 }]);
+  });
+
+  test("recording stops at 20 MB, and events continue", async ({ visitor }) => {
+    const page = await visitor.newPage();
+    const sessionId = await visitMovingPage(page);
+    execute("UPDATE sessions SET replay_bytes = 20000000 WHERE id = ?", sessionId);
+    const before = chunksOf(sessionId).length;
+    const requests: string[] = [];
+    page.on("request", (req) => requests.push(req.url()));
+    await page.mouse.move(10, 10);
+    await pass(page, MINUTE);
+    expect(chunksOf(sessionId)).toHaveLength(before);
+    expect(requests.filter((url) => url.includes("/v1/replay/"))).toHaveLength(1);
+    expect(requests.filter((url) => url.endsWith("/v1/events")).length).toBeGreaterThan(1);
+  });
 });
