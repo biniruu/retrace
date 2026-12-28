@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10**
+**Next task: S10** (the owner's), then 1.2
 
 ## How to use this list
 
@@ -64,7 +64,7 @@ Can be done at any point.
 
 ### Shared rules and storage
 
-- [ ] **1.1 Types, limits and validators** in `packages/shared` for every event type; unknown fields are dropped. (§4, §6)
+- [x] **1.1 Types, limits and validators** in `packages/shared` for every event type; unknown fields are dropped. (§4, §6)
   - Check: unit tests give each validator one valid, one missing-field, one oversized and one extra-field input.
 - [ ] **1.2 Full address rules:** keep `utm_*` and per-site allowed parameters, and only the host of an external referrer. (§5)
   - Check: a table of unit tests, including encoded parameters, repeated keys and an invalid address.

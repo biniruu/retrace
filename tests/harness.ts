@@ -158,13 +158,19 @@ export const postProbeEvents = (rows: unknown) => postProbe("events", JSON.strin
 
 export const newId = () => randomBytes(16).toString("hex");
 
+const NO_SOURCE = { referrerHost: null, utmSource: null, utmMedium: null, utmCampaign: null };
+
 /** A valid batch: a new visit to the seeded sample site, with one page view. */
 export const makeBatch = (path = "/") => {
   const startedAt = Date.now();
   return {
     site: "sample-site",
-    session: { id: newId(), startedAt, entryPath: path },
-    events: [{ type: "pageview", id: newId(), startedAt, path, isEntry: true }],
+    viewport: 1280,
+    session: { id: newId(), startedAt, entryPath: path, visitorId: null, ...NO_SOURCE },
+    events: [{
+      type: "pageview", id: newId(), startedAt, path, isEntry: true,
+      activeMs: 0, maxScrollPct: 0, docW: 1280, docH: 2000, ...NO_SOURCE,
+    }],
   };
 };
 
