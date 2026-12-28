@@ -32,7 +32,7 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 
 | Path | Contents |
 |---|---|
-| `apps/ingest` | Plain Worker: `/r.js`, `/v1/config`, `/v1/events`, `/v1/replay`, `/v1/forget`, probe endpoints and the daily cron |
+| `apps/ingest` | Plain Worker: `/r.js`, `/v1/config`, `/v1/events`, `/v1/replay`, `/v1/forget` and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: list of visits, replay player and read API |
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
 | `packages/tracker` | The script embedded on tracked sites, and the recorder it loads; the ingest Worker serves its build output |
@@ -50,14 +50,14 @@ Sign in once with `npx cf auth login` from `apps/ingest`. Then, from the project
 
 ```bash
 set -a; . ./.env.deploy; set +a
-(cd apps/ingest && npx cf deploy --secrets-file ../../.env.secrets)
+(cd apps/ingest && npx cf deploy)
 (cd apps/dashboard && npx cf deploy)
 ```
 
 | File (git-ignored) | Contents |
 |---|---|
 | `.env.deploy` | The settings below; not secret |
-| `.env.secrets` | `PROBE_TOKEN`, **secret**: the ingest probes refuse requests without it |
+| `.env.secrets` | Not used any more. It held the token of the milestone 0 probes, which are gone |
 
 | Variable | Value |
 |---|---|
@@ -71,7 +71,7 @@ They are read at build time. Without the Access settings, the dashboard API refu
 
 | Command | What it does |
 |---|---|
-| `node tests/measure-remote-ingest.ts` | Send generated traffic to the deployed ingest Worker. Needs `RETRACE_INGEST_URL` and `PROBE_TOKEN` |
+| `node tests/measure-remote-ingest.ts` | Send generated traffic to the deployed ingest Worker. Needs `RETRACE_INGEST_URL`, and the `RETRACE_SITE_KEY` and `RETRACE_SITE_ORIGIN` of a site made for this |
 | `node tests/cloudflare-cpu.ts <worker> [minutes]` | Show CPU per route from Cloudflare's request logs |
 
 Request logs are off for `retrace-ingest` because they include visitor IP addresses. Turn them on in `apps/ingest/cloudflare.config.ts` only while measuring generated traffic.

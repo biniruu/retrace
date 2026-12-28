@@ -22,12 +22,12 @@ after(async () => {
 });
 
 test("the dev proxy signs requests in", async () => {
-  const res = await fetch(`${PROXY}/api/probe`);
+  const res = await fetch(`${PROXY}/api/sessions`);
   assert.equal(res.status, 200, await res.text());
 });
 
 test("without the proxy, the dev dashboard refuses", async () => {
-  assert.equal((await fetch(`${DASHBOARD}/api/probe`)).status, 401);
+  assert.equal((await fetch(`${DASHBOARD}/api/sessions`)).status, 401);
 });
 
 test("the sample site serves its page, and only its page", async () => {
@@ -59,7 +59,7 @@ const statusOf = (path: string, headers: OutgoingHttpHeaders) =>
   });
 
 test("the dev proxy refuses a request for another host name", async () => {
-  assert.equal(await statusOf("/api/probe", { host: "attacker.example" }), 403);
+  assert.equal(await statusOf("/api/sessions", { host: "attacker.example" }), 403);
 });
 
 test("hot reload connects through the proxy, but not for another host name", async () => {

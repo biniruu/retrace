@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { query } from "../harness.ts";
+import "./platform.ts";
 
 test("the migrations build an empty database, and the sample site is in it", () => {
   assert.deepEqual(query("SELECT * FROM sites WHERE id = 'sample'"), [{

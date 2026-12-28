@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.28
+**Next task: S10** (the owner's), then 1.30
 
 ## How to use this list
 
@@ -51,7 +51,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
 Can be done at any point.
 
 - [ ] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
-  - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". Builds from S8 onwards show it at `/probe`. Record it in SPEC.md.
+  - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". The build that is deployed now shows it on its first page; from 1.28 on, it is in the `cleanups` table. Record it in SPEC.md.
 - [x] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
   - Check: `git status` is clean, and `git ls-files` lists no `.env*`, `.local` or `node_modules` files.
   - Hosted on GitHub as `biniruu/retrace`. Checked at the first commit, `d1a5a9b`.
@@ -130,8 +130,9 @@ Can be done at any point.
   - Check: the check passes, then fails when the limit is temporarily set to 1 KB.
 - [x] **1.27 No harm to the host page.** (§11)
   - Check: a browser test on the sample page measures no added layout shift and no main-thread task over 50 ms from the core script.
-- [ ] **1.28 Remove the milestone 0 probes:** routes, tables, `/ssr`, `PROBE_TOKEN` and their tests. Point the measuring scripts at the real routes. Dropping the deployed tables needs approval.
+- [x] **1.28 Remove the milestone 0 probes:** routes, tables, `/ssr`, `PROBE_TOKEN` and their tests. Point the measuring scripts at the real routes. Dropping the deployed tables needs approval.
   - Check: searching `apps`, `config` and `tests` for `probe` finds nothing, and all tests pass.
+  - Still waiting for approval: `migrations/0005_drop_probes.sql` is not applied to the deployed database.
 
 ### Go live
 

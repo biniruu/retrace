@@ -8,8 +8,6 @@ import {
   startAccess, startApp, STATE, stopApps, waitFor,
 } from "../scripts/local.ts";
 
-const PROBE_TOKEN = randomBytes(24).toString("hex");
-
 export { DASHBOARD, INGEST, SAMPLE };
 
 export type Platform = {
@@ -48,7 +46,7 @@ const addOtherSite = () =>
 
 /** Build both Workers and run them locally on empty storage. */
 export async function startPlatform({ sampleSite = false } = {}): Promise<Platform> {
-  const env = localEnv(PROBE_TOKEN);
+  const env = localEnv();
 
   // Before anything is erased.
   await assertPortsFree([3001, 3002, 3003, ...(sampleSite ? [3004] : [])]);
@@ -117,20 +115,6 @@ export function storedFiles(prefix: string): { key: string; body: Buffer }[] {
   }
 }
 
-const PATHS = ["/", "/about", "/pricing", "/blog", "/contact"];
-
-export function makeRows(count: number, daysAgo = (i: number) => i % 30) {
-  return Array.from({ length: count }, (_, i) => ({
-    id: crypto.randomUUID().replaceAll("-", ""),
-    day: new Date(Date.now() - daysAgo(i) * 86_400_000).toISOString().slice(0, 10),
-    path: PATHS[i % PATHS.length],
-    active_ms: 1000 * (i % 60),
-  }));
-}
-
-export const postProbe = (path: string, body: BodyInit, token = PROBE_TOKEN) =>
-  fetch(`${INGEST}/probe/${path}`, { method: "POST", body, headers: { "x-probe-token": token } });
-
 /**
  * The status for a body of `size` bytes, sending only the first 1 KB of it.
  *
@@ -142,7 +126,7 @@ export const postDeclaring = (path: string, size: number, headers: Record<string
   new Promise<number | undefined>((resolve, reject) => {
     const req = request(`${INGEST}${path}`, {
       method: "POST",
-      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size, "user-agent": "node", ...headers },
+      headers: { "content-length": size, "user-agent": "node", ...headers },
       timeout: 10_000,
     }, (res) => {
       resolve(res.statusCode);
@@ -153,8 +137,6 @@ export const postDeclaring = (path: string, size: number, headers: Record<string
     req.on("timeout", () => req.destroy(new Error("No answer before the rest of the body")));
     req.write(Buffer.alloc(1024));
   });
-
-export const postProbeEvents = (rows: unknown) => postProbe("events", JSON.stringify(rows));
 
 export const newId = () => randomBytes(16).toString("hex");
 
