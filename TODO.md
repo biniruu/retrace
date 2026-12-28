@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.9
+**Next task: S10** (the owner's), then 1.10
 
 ## How to use this list
 
@@ -83,7 +83,7 @@ Can be done at any point.
   - Check: a Worker test sends every type, including a page view near midnight in two time zones. No column holds an IP address or full user agent.
 - [x] **1.8 Safe retries:** duplicates ignored, running totals stored with `MAX`, session totals recalculated. (§6)
   - Check: sending batches twice and out of order gives the same rows as sending them once in order.
-- [ ] **1.9 `POST /v1/forget`** deletes the session's rows and replay files. (§6)
+- [x] **1.9 `POST /v1/forget`** deletes the session's rows and replay files. (§6)
   - Check: afterwards no table or R2 key contains the session ID, and another session is untouched.
 
 ### Tracker
