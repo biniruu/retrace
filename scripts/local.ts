@@ -37,6 +37,19 @@ function localD1(env: NodeJS.ProcessEnv, ...args: string[]) {
   });
 }
 
+/** Run one SQL statement on the local or the deployed database, and return its rows. */
+export function runSql(sql: string, deployed: boolean): Record<string, unknown>[] {
+  const id = deployed ? process.env.RETRACE_D1_ID : D1_ID;
+  if (!id) throw new Error("RETRACE_D1_ID is not set. See the deploy steps in README.md.");
+  const output = execFileSync(
+    "pnpm",
+    ["exec", "cf", "d1", "raw", id, `--sql=${sql}`, "--quiet", ...(deployed ? [] : ["--local", "--persist-to", STATE])],
+    { cwd: `${root}apps/ingest`, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  );
+  const { columns, rows } = JSON.parse(output)[0].results as { columns: string[]; rows: unknown[][] };
+  return rows.map((row) => Object.fromEntries(columns.map((column, i) => [column, row[i]])));
+}
+
 /** Bring the local database up to date, and add the sample site to it. */
 export function prepareDatabase(env: NodeJS.ProcessEnv) {
   localD1(env, "migrations", "apply", D1_ID, "--dir", `${root}migrations`);

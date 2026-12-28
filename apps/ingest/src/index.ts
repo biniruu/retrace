@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { getConfig } from "./config.ts";
 import { postEvents } from "./events.ts";
 import { bodySize } from "./http.ts";
 import { postReplay } from "./replay.ts";
@@ -83,6 +84,7 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     if (request.method === "GET" && pathname === "/health") return new Response("ok");
+    if (request.method === "GET" && pathname.startsWith("/v1/config/")) return getConfig(pathname.slice(11));
     if (request.method === "POST" && pathname === "/v1/events") return postEvents(request);
     if (request.method === "POST" && pathname.startsWith("/v1/replay/")) return postReplay(request, url);
 

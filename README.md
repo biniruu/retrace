@@ -16,6 +16,7 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
 | `pnpm test:e2e` | Build both Workers, then visit the sample site in a real browser. Once: `pnpm exec playwright install chromium` |
+| `pnpm site` | Add or edit a tracked site; without arguments it lists its options. Uses the local database unless given `--deployed` |
 | `pnpm measure` | Same setup, then measure CPU per request |
 
 `pnpm dev` signs you in through a proxy on port 3000, which adds the same kind of token as Cloudflare Access. It listens on this computer only. The dashboard itself, on port 3001, still refuses requests without a token. Local data in `.local/state` is kept between runs.
@@ -30,14 +31,14 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 
 | Path | Contents |
 |---|---|
-| `apps/ingest` | Plain Worker: `/r.js`, `/v1/events`, `/v1/replay`, probe endpoints and the daily cron |
+| `apps/ingest` | Plain Worker: `/r.js`, `/v1/config`, `/v1/events`, `/v1/replay`, probe endpoints and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: list of visits, replay player and read API |
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
 | `packages/tracker` | The script embedded on tracked sites, and the recorder it loads; the ingest Worker serves its build output |
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
-| `scripts` | `pnpm dev`, and the local setup it shares with the tests, which adds the sample site to the local database |
+| `scripts` | `pnpm dev` and `pnpm site`, and the local setup they share with the tests, which adds the sample site to the local database |
 | `tests` | Worker, dev-server, unit and browser tests, and CPU measurement |
 
 ## Deploy
