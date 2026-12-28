@@ -12,6 +12,13 @@ export function formatBytes(bytes: number): string {
 /** A number with its noun, as in "1 click" and "1,200 clicks". */
 export const formatCount = (count: number, noun: string) => `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
 
+/** A share from 0 to 1, as a percentage. */
+export const formatShare = (share: number) => `${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
+
+/** A date written as YYYY-MM-DD. */
+export const formatDay = (day: string, length: "short" | "medium" = "medium") =>
+  new Date(day).toLocaleDateString(undefined, { timeZone: "UTC", ...(length === "short" ? { month: "short", day: "numeric" } : { dateStyle: "medium" }) });
+
 /** Minutes and seconds, as in 4:05. */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
