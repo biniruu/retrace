@@ -25,6 +25,7 @@ type App = "ingest" | "dashboard" | "sample-site";
 export const localEnv = () => ({
   ...process.env,
   RETRACE_D1_ID: D1_ID,
+  RETRACE_INGEST_ORIGIN: INGEST,
   RETRACE_ACCESS_ISSUER: ISSUER,
   RETRACE_ACCESS_AUDIENCE: AUDIENCE,
 });

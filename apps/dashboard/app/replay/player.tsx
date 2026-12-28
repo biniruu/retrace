@@ -3,6 +3,7 @@
 import "@rrweb/replay/dist/style.css";
 import type { Replayer } from "@rrweb/replay";
 import { useEffect, useRef, useState } from "react";
+import { Frame, type View } from "../ui/frame";
 import { loadEvents } from "./load";
 
 type State = "loading" | "playing" | "paused" | "finished";
@@ -14,7 +15,14 @@ function fit(stage: HTMLElement, replayer: Replayer, { width, height }: { width:
   stage.style.height = `${height * scale}px`;
 }
 
-export function Player() {
+export const ReplayPage = () => (
+  <Frame title="Replay" hasRange={false}>
+    {(view) => <Player key={view.query.get("session")} {...view} />}
+  </Frame>
+);
+
+function Player({ query, link }: View) {
+  const sessionId = query.get("session") ?? "";
   const stage = useRef<HTMLDivElement>(null);
   const player = useRef<Replayer>(null);
   const [state, setState] = useState<State>("loading");
@@ -26,7 +34,6 @@ export function Player() {
     const root = stage.current!;
 
     async function open() {
-      const sessionId = new URLSearchParams(location.search).get("session") ?? "";
       const { events, missing } = await loadEvents(sessionId, abort.signal);
       setMissing(missing);
       if (events.length < 2) throw new Error("This visit has no recording to play");
@@ -52,7 +59,7 @@ export function Player() {
       player.current?.destroy();
       player.current = null;
     };
-  }, []);
+  }, [sessionId]);
 
   function toggle() {
     const replayer = player.current!;
@@ -67,6 +74,7 @@ export function Player() {
 
   return (
     <>
+      <p><a href={link("/recordings")}>All recordings</a></p>
       {error && <p role="alert">{error}</p>}
       {!error && state === "loading" && <p>Loading…</p>}
       {missing > 0 && <p>Part of this recording is missing.</p>}

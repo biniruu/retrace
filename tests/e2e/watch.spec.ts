@@ -12,7 +12,7 @@ test("choosing a session in the list plays it, without running its scripts", asy
   const errors: string[] = [];
   dashboard.on("pageerror", (error) => errors.push(error.message));
   await dashboard.goto("/");
-  await dashboard.locator(`a[href="/replay?session=${sessionId}"]`).click();
+  await dashboard.locator(`a[href*="session=${sessionId}"]`).click();
 
   const replay = dashboard.frameLocator("iframe[title='Recorded page']");
   await expect(replay.getByRole("heading", { name: "Growing ferns indoors" })).toBeVisible();

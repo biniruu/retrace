@@ -15,13 +15,15 @@
     "types": [
       "node",
       "react",
-      "react-dom"
+      "react-dom",
+    "vite/client"
     ],
     "allowImportingTsExtensions": true
   },
   "include": [
     "app",
     "lib",
+    "worker.ts",
     ".cloudflare/types"
   ]
 }

@@ -1,11 +1,11 @@
-import { isId, replayKey, replayPrefix } from "@retrace/shared";
+import { DAY_MS, isId, momentsAround, replayKey, replayPrefix } from "@retrace/shared";
+import type { Range } from "./refusal";
 import { db, replays } from "./storage";
 
-const RETENTION_MS = 30 * 86_400_000;
+const RETENTION_MS = 30 * DAY_MS;
 
 export type SessionRow = {
   id: string;
-  site: string;
   startedAt: number;
   entryPath: string;
   pageviews: number;
@@ -14,18 +14,17 @@ export type SessionRow = {
 
 export type Chunk = { pageviewId: string; seq: number };
 
-/** The newest visits of every site. */
-export async function listSessions(): Promise<SessionRow[]> {
-  // CROSS JOIN makes SQLite start from the few sites, so that each one's visits
-  // are found by index instead of reading the whole table.
+/** A site's newest visits in a range of dates, as far as their replays can still exist. */
+export async function listSessions({ siteId, from, to }: Range): Promise<SessionRow[]> {
+  // The index is on the time. The date is the exact limit, in the site's time zone.
+  const { start, end } = momentsAround(from, to);
   const { results } = await db()
     .prepare(
-      `SELECT s.id, sites.name AS site, s.started_at AS startedAt, s.entry_path AS entryPath,
-              s.pageview_count AS pageviews, s.replay_chunks AS chunks
-       FROM sites CROSS JOIN sessions s ON s.site_id = sites.id AND s.started_at >= ?
-       ORDER BY s.started_at DESC LIMIT 50`,
+      `SELECT id, started_at AS startedAt, entry_path AS entryPath, pageview_count AS pageviews, replay_chunks AS chunks
+       FROM sessions WHERE site_id = ? AND started_at >= ? AND started_at < ? AND local_day BETWEEN ? AND ?
+       ORDER BY started_at DESC LIMIT 50`,
     )
-    .bind(Date.now() - RETENTION_MS)
+    .bind(siteId, Math.max(start, Date.now() - RETENTION_MS), end, from, to)
     .all<SessionRow>();
   return results;
 }

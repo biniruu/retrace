@@ -8,4 +8,5 @@ import "./workers/replay.ts";
 import "./workers/forget.ts";
 import "./workers/cleanup.ts";
 import "./workers/access.ts";
+import "./workers/sites.ts";
 import "./workers/api.ts";

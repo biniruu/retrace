@@ -336,7 +336,8 @@ test.describe("a change of mind", () => {
     await consent(page, "open");
     await button(page, "Decline").click();
     await expect.poll(() => traces(sessionId)).toEqual([]);
-    expect(await deviceStorage(page)).toEqual(["retrace-choice"]);
+    // Until the server has confirmed it.
+    await expect.poll(() => deviceStorage(page)).toEqual(["retrace-choice"]);
     const paths = sent.paths();
     expect(paths.at(-1)).toBe("forget");
     await useAndLeave(page);

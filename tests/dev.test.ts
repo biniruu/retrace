@@ -22,7 +22,7 @@ after(async () => {
 });
 
 test("the dev proxy signs requests in", async () => {
-  const res = await fetch(`${PROXY}/api/sessions`);
+  const res = await fetch(`${PROXY}/api/sites`);
   assert.equal(res.status, 200, await res.text());
 });
 
