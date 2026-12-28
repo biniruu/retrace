@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S3**
+**Next task: S4**
 
 ## How to use this list
 
@@ -27,7 +27,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: `localhost:3000/api/probe` returns 200, and `localhost:3001/api/probe` without the proxy returns 401.
 - [x] **S2. Sample page.** Create `apps/sample-site` with one page holding a heading, text, link, button and form. Serve it on port 3004 from `pnpm dev`. (§3)
   - Check: a request to `localhost:3004` returns 200 and contains the heading.
-- [ ] **S3. First real tables.** Add a migration for `sites`, `sessions`, `pageviews` and `usage_daily` with the columns in §7, and seed the sample site locally.
+- [x] **S3. First real tables.** Add a migration for `sites`, `sessions`, `pageviews` and `usage_daily` with the columns in §7, and seed the sample site locally.
   - Check: a Worker test applies the migrations to an empty database and reads the seeded site back.
 - [ ] **S4. Accept a session and page view.** Add `POST /v1/events` for those two types only. Check the site key, origin, 64 KB limit and ID format. (§6)
   - Check: Worker tests show a valid batch stored, the same batch sent twice stored once, and a wrong origin, bad ID and oversized body refused with nothing stored.

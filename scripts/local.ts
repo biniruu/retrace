@@ -1,6 +1,7 @@
 // Shared by `pnpm dev` and the tests: runs the Workers on this computer, next to
 // a stand-in for the Cloudflare Access key endpoint.
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 import { fileURLToPath } from "node:url";
@@ -29,15 +30,17 @@ export const localEnv = (probeToken: string) => ({
   PROBE_TOKEN: probeToken,
 });
 
-export function applyMigrations(env: NodeJS.ProcessEnv) {
-  execFileSync(
-    "pnpm",
-    [
-      "exec", "cf", "d1", "migrations", "apply", D1_ID,
-      "--local", "--persist-to", STATE, "--dir", `${root}migrations`,
-    ],
-    { cwd: `${root}apps/ingest`, env, stdio: ["ignore", "ignore", "inherit"] },
-  );
+/** Run a `cf d1` command on the local database. Only while no Worker has it open. */
+function localD1(env: NodeJS.ProcessEnv, ...args: string[]) {
+  execFileSync("pnpm", ["exec", "cf", "d1", ...args, "--local", "--persist-to", STATE], {
+    cwd: `${root}apps/ingest`, env, stdio: ["ignore", "ignore", "inherit"],
+  });
+}
+
+/** Bring the local database up to date, and add the sample site to it. */
+export function prepareDatabase(env: NodeJS.ProcessEnv) {
+  localD1(env, "migrations", "apply", D1_ID, "--dir", `${root}migrations`);
+  localD1(env, "raw", D1_ID, `--sql=${readFileSync(`${root}scripts/seed.sql`, "utf8")}`);
 }
 
 /** Throw if anything is already listening, such as a running `pnpm dev`. */

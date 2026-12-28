@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { rmSync } from "node:fs";
+import { readdirSync, rmSync } from "node:fs";
 import { type ChildProcess, execFileSync } from "node:child_process";
 import { request } from "node:http";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
-  applyMigrations, assertPortsFree, DASHBOARD, INGEST, localEnv, root,
+  assertPortsFree, DASHBOARD, INGEST, localEnv, prepareDatabase, root,
   startAccess, startApp, STATE, stopApps, waitFor,
 } from "../scripts/local.ts";
 
@@ -26,7 +27,7 @@ export async function startPlatform(): Promise<Platform> {
   await assertPortsFree([3001, 3002, 3003]);
   rmSync(STATE, { recursive: true, force: true });
   execFileSync("pnpm", ["build"], { cwd: root, env, stdio: ["ignore", "ignore", "inherit"] });
-  applyMigrations(env);
+  prepareDatabase(env);
 
   const access = await startAccess();
   const apps: ChildProcess[] = [];
@@ -55,6 +56,22 @@ export async function startPlatform(): Promise<Platform> {
   } catch (error) {
     await stop();
     throw error;
+  }
+}
+
+/**
+ * Read the local database directly, to check what is stored without an endpoint
+ * that shows it. Opened read-only, so it cannot disturb the running Workers.
+ */
+export function query<Row = Record<string, unknown>>(sql: string, ...params: SQLInputValue[]): Row[] {
+  const folder = `${STATE}/v3/d1/miniflare-D1DatabaseObject`;
+  const files = readdirSync(folder).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
+  if (files.length !== 1) throw new Error(`Expected one local database, found ${files.length}`);
+  const db = new DatabaseSync(`${folder}/${files[0]}`, { readOnly: true });
+  try {
+    return db.prepare(sql).all(...params).map((row) => ({ ...row })) as Row[];
+  } finally {
+    db.close();
   }
 }
 

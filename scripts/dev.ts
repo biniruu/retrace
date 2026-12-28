@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage, request } from "node:http";
 import { connect } from "node:net";
 import { pipeline } from "node:stream";
 import {
-  applyMigrations, assertPortsFree, DASHBOARD, INGEST, localEnv,
+  assertPortsFree, DASHBOARD, INGEST, localEnv, prepareDatabase,
   SAMPLE, startAccess, startApp, stopApps, waitFor,
 } from "./local.ts";
 
@@ -24,7 +24,7 @@ const isLocal = (req: IncomingMessage) =>
 await assertPortsFree([PORT, dashboardPort, Number(new URL(INGEST).port), 3003, Number(new URL(SAMPLE).port)]);
 
 const env = localEnv(randomBytes(24).toString("hex"));
-applyMigrations(env);
+prepareDatabase(env);
 const access = await startAccess();
 
 const proxy = createServer(async (req, res) => {

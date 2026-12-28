@@ -31,7 +31,7 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
-| `scripts` | `pnpm dev`, and the local setup it shares with the tests |
+| `scripts` | `pnpm dev`, and the local setup it shares with the tests, which adds the sample site to the local database |
 | `tests` | Worker and dev-server tests, and CPU measurement |
 
 ## Deploy

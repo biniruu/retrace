@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { DASHBOARD, INGEST, makeRows, type Platform, postDeclaring, postEvents, postProbe, startPlatform } from "./harness.ts";
+import { DASHBOARD, INGEST, makeRows, type Platform, postDeclaring, postEvents, postProbe, query, startPlatform } from "./harness.ts";
 
 let platform: Platform;
 before(async () => { platform = await startPlatform(); });
@@ -17,6 +17,25 @@ const totalViews = async () => {
   const { days } = (await res.json()) as { days: { views: number }[] };
   return days.reduce((sum, d) => sum + d.views, 0);
 };
+
+test("the migrations build an empty database, and the sample site is in it", () => {
+  assert.deepEqual(query("SELECT * FROM sites"), [{
+    id: "sample",
+    name: "Fern & Field",
+    public_key: "sample-site",
+    origins: '["http://localhost:3004"]',
+    timezone: "Europe/London",
+    consent_mode: "record",
+    banner: null,
+    mask_selectors: "[]",
+    block_selectors: "[]",
+    allowed_params: "[]",
+    archived_at: null,
+  }]);
+  for (const table of ["sessions", "pageviews", "usage_daily"]) {
+    assert.deepEqual(query(`SELECT * FROM ${table}`), [], table);
+  }
+});
 
 test("the shell is static and holds no data", async () => {
   const res = await fetch(DASHBOARD);
