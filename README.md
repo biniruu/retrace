@@ -33,7 +33,7 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 | `apps/ingest` | Plain Worker: `/r.js`, `/v1/events`, `/v1/replay`, probe endpoints and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: static shell and read API |
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
-| `packages/tracker` | The script embedded on tracked sites; the ingest Worker serves its build output |
+| `packages/tracker` | The script embedded on tracked sites, and the recorder it loads; the ingest Worker serves its build output |
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
