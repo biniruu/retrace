@@ -278,7 +278,7 @@ Plain text, Accept and Decline buttons of equal prominence, and a link to the si
 - IP addresses are never stored. Country comes from Cloudflare's request data. Cloudflare request logs stay off for the ingest and demo Workers, because they include IP addresses.
 - The user agent is reduced to browser, operating system and device type, then discarded.
 - Query strings are removed from URLs, except `utm_*` and parameters allowed per site. Fragments are removed.
-- Only the host of an external referrer is kept.
+- Only the host of an external referrer is kept. An address that differs only by `www.` counts as the same site.
 - Visible page text is recorded. Any page that shows personal data needs `rr-mask` or `rr-block`, or no script at all.
 
 ### Deletion

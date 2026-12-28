@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { makeBatch, newId, OTHER_SITE, postBatch, postDeclaring, query } from "../harness.ts";
+import { execute, makeBatch, newId, OTHER_SITE, postBatch, postDeclaring, query } from "../harness.ts";
 
 /** Every stored visit and page view, to show that a refused request adds none. */
 const storedVisits = () => [
@@ -60,8 +60,7 @@ test("a refused batch stores nothing", async () => {
     ["bad page view ID", withEvent({ id: `${newId()}0` }), 400],
     ["unknown event type", withEvent({ type: "other" }), 400],
     ["one bad event among good ones", { ...good, events: [event, { ...event, id: 1 }] }, 400],
-    ["path with a query string", withEvent({ path: "/?email=x@example.test" }), 400],
-    ["path with a fragment", withSession({ entryPath: "/#top" }), 400],
+    ["path without a slash", withEvent({ path: "ferns" }), 400],
     ["time that is not a number", withEvent({ startedAt: "now" }), 400],
     ["unknown site", { ...good, site: "someone-else" }, 404],
   ];
@@ -87,6 +86,15 @@ test("a site cannot add to another site's session", async () => {
     query("SELECT site_id, exit_path FROM sessions WHERE id = ?", batch.session.id),
     [{ site_id: "sample", exit_path: "/" }],
   );
+});
+
+test("the server removes parameters that the site does not allow", async () => {
+  execute("UPDATE sites SET allowed_params = '[\"page\"]' WHERE id = 'sample'");
+  const batch = makeBatch("/a?email=x@example.test&page=2#x@example.test");
+  assert.equal((await postBatch(batch)).status, 204);
+  execute("UPDATE sites SET allowed_params = '[]' WHERE id = 'sample'");
+  assert.deepEqual(query("SELECT entry_path FROM sessions WHERE id = ?", batch.session.id), [{ entry_path: "/a?page=2" }]);
+  assert.deepEqual(query("SELECT path FROM pageviews WHERE session_id = ?", batch.session.id), [{ path: "/a?page=2" }]);
 });
 
 test("unknown fields are dropped, and a wrong clock is corrected", async () => {
