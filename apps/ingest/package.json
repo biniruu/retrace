@@ -1,0 +1,17 @@
+{
+  "name": "@retrace/ingest",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 3002 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 3002 --strictPort",
+    "typecheck": "cf workers types && tsc"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "retrace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "node --test --test-concurrency=1 tests/platform.test.ts tests/dev.test.ts",
+    "measure": "node tests/measure-cpu.ts"
+  },
+  "devDependencies": {
+    "jose": "6.3.1"
+  }
+}

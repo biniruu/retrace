@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.wrangler/
+.cloudflare/
+.vinext/
+.next/
+.local/
+.dev.vars*
+.env*
+.DS_Store
+._*
+*.log
+*.cpuprofile
+next-env.d.ts
+
+# biniruu's own list
+.env
+.env.local
+CLAUDE.local.md
+.claude/settings.local.json

@@ -1,0 +1,494 @@
+# Retrace: specification
+
+Status: draft 1, 2026-12-28
+
+Retrace is a small, self-run alternative to Hotjar. It records visits to a handful of content sites and shows them as session replays, heatmaps, and analytics with funnels. It is a learning and portfolio project that runs entirely on Cloudflare's free plan.
+
+## 1. Decisions
+
+### Chosen in the interview
+
+| Topic | Decision |
+|---|---|
+| Audience | One owner, tracking their own sites |
+| Sites | 2 to 5 marketing or content sites on separate domains |
+| Traffic | Under 1,000 visits a month across all sites |
+| Features | Session replay, heatmaps, analytics and funnels |
+| Build order | Replay, then heatmaps, then analytics |
+| Recorder | rrweb |
+| Consent | Set per site; new sites start in "record by default" |
+| Consent prompt | Banner built into the tracking script |
+| Masking | All form inputs masked; page text visible |
+| Returning visitors | Recognized with a random ID, only after consent |
+| Funnel steps | Page visits, custom events, and clicks on a CSS selector |
+| Heatmap background | The page snapshot captured by replay |
+| Finding replays | Filters and frustration signals |
+| Retention | 30 days for replays, 12 months for statistics |
+| Stack | Next.js and TypeScript, run with vinext |
+| Hosting | Cloudflare, free plan only |
+| Sign-in | Cloudflare Access, one admin |
+| Portfolio | Public read-only demo with fake data |
+
+### Filled in while writing
+
+These were not discussed. Change any that look wrong.
+
+- Ingestion is a separate Worker from the dashboard (section 3).
+- Browsers that send Global Privacy Control are treated as having declined, in every mode.
+- In "record by default" mode, the visitor ID still waits for an explicit accept.
+- Opting out also deletes what was recorded in the current session.
+- Funnels are measured within a single session.
+- Click-based funnel steps collect data only from the moment they are defined.
+- A heatmap has no background if its page has not been recorded in the last 30 days.
+- Client-side navigation in single-page apps is not supported in v1.
+
+## 2. Scope
+
+### Goals
+
+1. Watch a recreation of any recorded visit from the last 30 days.
+2. See where people click, move and stop scrolling on each page, by device type.
+3. See traffic, sources and drop-off between steps for each site.
+4. Never store what a visitor types.
+5. Cost nothing to run at the expected traffic.
+6. Give portfolio visitors a demo that exposes no real visitor data.
+
+### Not in v1
+
+- Signup, billing, teams or roles
+- Surveys and feedback widgets
+- Single-page app navigation, logged-in products, checkout pages
+- JavaScript error tracking, session notes and stars
+- Naming visitors or attaching personal details to them
+- Canvas, video or cross-origin iframe recording
+- Live viewing, alerts, email reports, data export
+- Working around ad blockers. Blocked visitors are not counted, so figures will run low.
+
+## 3. Architecture
+
+```
+Tracked site                     Cloudflare
++------------------+   events    +------------------+     +-----------+
+| r.js (core)      | ----------> | ingest Worker    | --> | D1        |
+| recorder.js      |   replay    | fetch + cron     |     | stats     |
+| (rrweb, lazy)    | ----------> |                  | --> +-----------+
++------------------+   chunks    +------------------+     | R2        |
+                                                          | replays   |
+Admin --> Cloudflare Access --> dashboard Worker -------> +-----------+
+                                (Next.js on vinext)
+
+Public ----------------------> demo Worker -------------> demo D1 + R2
+                               (same dashboard code)
+```
+
+| Part | Role |
+|---|---|
+| `packages/tracker` | Script embedded on tracked sites |
+| `packages/shared` | Types, validators, limits and metric definitions |
+| `apps/ingest` | Plain TypeScript Worker: tracker files, config, ingestion, daily cleanup |
+| `apps/dashboard` | Next.js app: UI and read API |
+| `apps/sample-site` | Fake content site for tests and demo recordings |
+
+The repo is a pnpm workspace. Ingestion is separate for three reasons: a dashboard deploy or a vinext bug cannot stop data collection, the ingest code stays small enough for the CPU limit, and it needs a scheduled handler, which the vinext pages reviewed did not document.
+
+### Free-plan limits that shape the design
+
+Checked against Cloudflare's docs on 2026-12-28.
+
+| Limit | Free plan | Design response |
+|---|---|---|
+| Worker CPU per request | 10 ms | Store replay chunks without parsing them; render charts and replays in the browser |
+| Worker requests | 100,000 a day | Batch events; send replay every 10 seconds |
+| D1 database size | 500 MB | Keep replay data in R2; one grid row per page view for mouse movement |
+| D1 rows written | 100,000 a day | Batches, and few indexes |
+| D1 rows read | 5 million a day | Every query is limited by site and date |
+| D1 parameters per query | 100 | Multi-row writes use a batch of statements |
+| R2 storage | 10 GB-month | Global intake cap of 300 MB a day |
+| R2 writes | 1 million a month | About 60,000 expected at worst |
+
+**R2 charges for use beyond its free tier.** The intake cap is what keeps the project free: 300 MB a day for 31 days is 9.3 GB. When the cap is reached, new replay chunks are refused until midnight UTC while statistics continue.
+
+Expected use, assuming 1,000 visits a month at 5 minutes and 300 KB compressed each: about 0.3 GB of replays held at a time and 30,000 R2 writes a month. Milestone 1 replaces these assumptions with measurements.
+
+### The vinext risk
+
+vinext reimplements the Next.js 16 API on Vite. Its README says it can be used in production "with caution" and calls OpenNext the safer option. Server rendering inside 10 ms is also unproven. So:
+
+- Pages are prerendered shells with no visitor data. Data loads in the browser from `/api/*`.
+- D1 and R2 are reached through `import { env } from "cloudflare:workers"`, wrapped in one module.
+- No `"use cache"`, native modules or build-time image optimization.
+- Milestone 0 tests this before anything is built on it.
+
+| If milestone 0 finds | Then |
+|---|---|
+| API requests over the CPU limit | Export the dashboard as static files and move `/api/*` to a plain Worker |
+| vinext compatibility bugs | Switch to the OpenNext adapter |
+
+### Milestone 0 results, local part (2026-12-28)
+
+vinext 1.4.9 with Next.js 16.5.3 passed every local check: prerendered pages, route handlers, D1 and R2 bindings, storage shared with the ingest Worker, and Access token checks. The Cloudflare results below settle the final decision.
+
+| Request | Mean CPU | p99 wall time |
+|---|---|---|
+| Ingest: 30 events | 1.7 ms | 13.5 ms |
+| Ingest: 200 KB replay chunk | 3.3 ms | 9.3 ms |
+| Dashboard: static shell | 1.8 ms | 9.0 ms |
+| Dashboard: 30-day query over a year of data | 3.4 ms | 12.3 ms |
+| Dashboard: stream 200 KB from R2 | 3.6 ms | 13.5 ms |
+| Dashboard: server-rendered page | 2.7 ms | 12.5 ms |
+
+- Measured on a development Mac, 1,000 requests each. Cloudflare's hardware will differ.
+- Mean CPU includes the local D1 and R2 simulators, which Cloudflare does not count as Worker CPU.
+- Wall time includes waiting, so a p99 above 10 ms does not mean the CPU limit was exceeded. It does mean the p99 target is unproven.
+- The dashboard Worker is 994 KB and used about 20 ms of CPU to start locally. Cloudflare allows 1 second for startup.
+
+### Milestone 0 results on Cloudflare (2026-12-28)
+
+**Decision: keep vinext**, within the rules below. Real Access sign-in, D1, R2 and both Workers work together when deployed.
+
+CPU time as reported by Cloudflare, in whole milliseconds. The limit is 10 ms.
+
+| Request | Requests | p50 | p90 | p99 | Max | Over 10 ms |
+|---|---|---|---|---|---|---|
+| Ingest: 30 events | 330 | <1 | 2 | 3 | 5 | 0 |
+| Ingest: 200 KB replay chunk | 369 | <1 | 1 | 2 | 5 | 0 |
+| Dashboard: static shell | 180 | 2 | 3 | 14 | 20 | 2 |
+| Dashboard: 30-day query, 9,900 page views | 108 | 2 | 5 | 16 | 18 | 2 |
+| Dashboard: stream 20 KB from R2 | 291 | 3 | 4 | 10 | 27 | 1 |
+| Dashboard: stream 200 KB from R2 | 287 | 5 | 11 | 35 | 49 | 31 |
+| Dashboard: server-rendered page | 188 | 12 | 29 | 156 | 195 | 108 |
+
+- Cloudflare ended no request for using too much CPU, not even those far over the limit. That leniency is not promised, so the design does not rely on it.
+- **No server-rendered pages.** More than half went over the limit. Pages stay prerendered.
+- **Keep stored replay chunks small.** Chunks are capped at 200 KB before compression, so about 10 to 20 KB is expected; milestone 1 must confirm this. Large ones cost more, probably because vinext passes API responses through its own JavaScript stream. If real chunks are often much larger, serve replay data from a plain handler in front of vinext.
+- The slow shell and query requests came at the start of a run, which suggests a new Worker instance starting up.
+- **D1 reads need watching.** One 30-day query over 9,900 page views read 29,705 rows, so about 168 loads would use the free daily allowance. This is fine at 1,000 visits a month. Add daily totals if traffic grows.
+- **Request logs stay off for the ingest and demo Workers.** Cloudflare's logs include visitor IP addresses and approximate location, which section 5 forbids storing. They were on only while measuring generated traffic.
+- Not yet seen on Cloudflare: the daily cleanup, which first runs at 03:00 UTC. It passes locally.
+
+## 4. Tracking script
+
+### Installation
+
+```html
+<script async src="https://INGEST_HOST/r.js" data-site="SITE_KEY"></script>
+```
+
+Sites with a Content Security Policy must allow the ingest host in `script-src` and `connect-src`.
+
+### Startup
+
+1. Stop if the browser reports automation (`navigator.webdriver`).
+2. Fetch the site config: consent mode, banner text, click events, masking rules. If this fails, collect nothing.
+3. Work out the consent state (section 5).
+4. Start whatever that state allows. Load the recorder only when replay is allowed.
+
+The script must never break the host page: all entry points catch their own errors, and it adds only the global `retrace`.
+
+### Public API
+
+```ts
+retrace.track(name: string, props?: Record<string, string | number | boolean>): void
+retrace.consent.accept(): void
+retrace.consent.decline(): void
+retrace.consent.open(): void   // reopen the banner, e.g. from a footer link
+```
+
+Event names are at most 64 characters. Props are limited to 10 keys and 1 KB. The docs must warn against sending personal data in them.
+
+### Sessions and page views
+
+- **Session:** random 128-bit ID in `sessionStorage`. It ends after 30 minutes without activity. Each tab is its own session.
+- **Page view:** new random ID on each page load, including a page restored by the back button.
+- **Active time:** time while the page is visible and there was input in the last 30 seconds.
+
+### Recorder settings
+
+rrweb leaves most inputs unmasked by default, so masking is set explicitly.
+
+| Setting | Value |
+|---|---|
+| Package | `@rrweb/record`, exact version pinned |
+| `maskAllInputs` | `true` |
+| `maskTextClass` | `rr-mask`, plus per-site selectors |
+| `blockClass` | `rr-block`, plus per-site selectors |
+| `recordCanvas`, `recordCrossOriginIframes`, `collectFonts` | `false` |
+| `sampling` | Mouse movement every 50 ms, scroll every 150 ms, last input value only |
+
+- Page addresses inside rrweb events are scrubbed before buffering, using the URL rules in section 5.
+- Recording pauses after 5 minutes without activity and resumes with a new full snapshot.
+- Recording stops at 60 minutes or 20 MB compressed per session.
+
+### Sending data
+
+- **Events:** JSON, sent every 10 seconds and when the page is hidden.
+- **Replay:** sent every 10 seconds or at 200 KB of raw data, compressed with `CompressionStream`.
+- **Leaving the page:** compression may not finish in time, so the last chunk goes uncompressed with `sendBeacon` if it is under 60 KB. Larger remainders are dropped.
+- **Failures:** retry network errors and 5xx responses three times with backoff. Stop on any 4xx.
+- Requests use `text/plain` to avoid a CORS preflight.
+
+### Interaction capture
+
+| Data | Method |
+|---|---|
+| Click | Generated CSS selector, position within the element as a percentage, page position, device type. Never the element's text or value. |
+| Click event | On click, run `target.closest(selector)` for each click event in the site config; send its name on a match |
+| Movement | Counts in a grid of 50 columns by 20 px rows, one grid per page view, at most 2,000 cells |
+| Scroll | Deepest point reached, as a percentage of page height |
+
+### Frustration signals
+
+| Signal | Definition |
+|---|---|
+| Rage click | 4 or more clicks within 2 seconds and 30 px |
+| Dead click | Click on something that looks interactive (link, button, `role="button"`, pointer cursor) with no page change, navigation, scroll or focus change within 1 second |
+| Quick back | Leaving page A for page B and returning to A after less than 7 seconds of active time on B |
+
+Thresholds live in `packages/shared` so they can be tuned.
+
+### Size budget
+
+Core script: 10 KB gzipped at most, enforced in CI. The recorder loads separately and must not delay page rendering. Its size is recorded in milestone 1, and CI then fails on growth above 10%.
+
+## 5. Consent and privacy
+
+### Modes
+
+| Mode | Before a choice | After accept | After decline |
+|---|---|---|---|
+| `record` (default) | Everything except the visitor ID. Banner is a notice with an opt-out. | Adds the visitor ID | Nothing; current session deleted |
+| `split` | Anonymous page counts | Everything | Anonymous page counts |
+| `consent` | Nothing | Everything | Nothing |
+
+- Anonymous page counts store nothing on the device and carry no session or visitor ID.
+- The choice is saved in `localStorage` on that site and can be changed with `retrace.consent.open()`.
+- Global Privacy Control counts as a decline and shows no banner.
+- The visitor ID is a random 128-bit value in `localStorage`, separate per site, and expires after 12 months.
+
+> **Check before launch.** Recording by default generally conflicts with EU and UK rules, which expect consent before non-essential tracking or device storage. Use `split` or `consent` on any site with visitors there. The dashboard shows this warning beside the mode setting. This is a design note, not legal advice.
+
+### Banner
+
+Plain text, Accept and Decline buttons of equal prominence, and a link to the site's privacy policy. Text, position and accent color are set per site. It must work by keyboard and screen reader, and sit in a shadow root so site styles do not affect it.
+
+### Data rules
+
+- IP addresses are never stored. Country comes from Cloudflare's request data. Cloudflare request logs stay off for the ingest and demo Workers, because they include IP addresses.
+- The user agent is reduced to browser, operating system and device type, then discarded.
+- Query strings are removed from URLs, except `utm_*` and parameters allowed per site. Fragments are removed.
+- Only the host of an external referrer is kept.
+- Visible page text is recorded. Any page that shows personal data needs `rr-mask` or `rr-block`, or no script at all.
+
+### Deletion
+
+- **Replays:** an R2 lifecycle rule deletes `replays/` objects at 30 days. Cloudflare says removal typically happens within 24 hours after that, so the dashboard hides replays at exactly 30 days.
+- **Statistics:** a daily cron deletes rows older than 12 months in batches.
+- **On request:** the admin can delete one session, or everything for a visitor ID.
+- D1 Time Travel can restore deleted rows for 7 days on the free plan. Privacy policies should allow for that.
+
+## 6. Ingest Worker
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /r.js`, `GET /recorder-[hash].js` | Tracker files |
+| `GET /v1/config/:siteKey` | Public site config, cached for 5 minutes |
+| `POST /v1/events` | Session, page view, click, movement and custom event batch; 64 KB limit |
+| `POST /v1/replay/:siteKey/:sessionId/:pageviewId/:seq` | One replay chunk; 5 MB limit; `?enc=gz` or `?enc=json` |
+| `POST /v1/forget` | Delete the current session after opt-out |
+
+### Request checks
+
+1. The site key exists and the `Origin` header matches one of the site's allowed origins.
+2. The user agent is not a known bot.
+3. The body is under its size limit and IDs have the right format.
+4. For events, every field passes its validator. Unknown fields are dropped.
+
+The site key is public and `Origin` can be forged outside a browser, so these checks reduce junk data but do not prove it is genuine. The caps limit the damage.
+
+### Replay chunks
+
+1. In one D1 batch, add the chunk size to the session and to the daily total, but only if both stay under their caps.
+2. If the session is unknown, return 404. If a cap is reached, return 413. The tracker then stops recording.
+3. Write the body to R2 unchanged, without decompressing or parsing it.
+
+R2 key: `replays/{siteId}/{sessionId}/{pageviewId}/{seq}.{json|gz}`, with `seq` zero-padded to 5 digits. The tracker sends the first event batch, which creates the session, before the first chunk.
+
+### Retries
+
+Clients generate all row IDs and the server ignores duplicates. Page view totals are sent as running totals and stored with `MAX`. Session totals are recalculated from page views, never incremented. A retried chunk overwrites the same R2 object.
+
+## 7. Data model (D1)
+
+Times are UTC milliseconds. `local_day` is the date in the site's time zone, set on arrival; changing the time zone affects new data only.
+
+| Table | Main columns |
+|---|---|
+| `sites` | `id`, `name`, `public_key`, `origins`, `timezone`, `consent_mode`, `banner`, `mask_selectors`, `block_selectors`, `allowed_params`, `archived_at` |
+| `sessions` | `id`, `site_id`, `visitor_id?`, `is_returning`, `started_at`, `last_seen_at`, `local_day`, `entry_path`, `exit_path`, `referrer_host`, `utm_source`, `utm_medium`, `utm_campaign`, `country`, `device`, `browser`, `os`, `pageview_count`, `active_ms`, `rage_count`, `dead_count`, `quick_back_count`, `replay_bytes`, `replay_chunks` |
+| `pageviews` | `id`, `site_id`, `session_id?`, `path`, `started_at`, `local_day`, `is_entry`, `referrer_host`, `utm_*`, `country`, `device`, `active_ms`, `max_scroll_pct`, `doc_w`, `doc_h`, `has_snapshot` |
+| `clicks` | `id`, `site_id`, `session_id`, `pageview_id`, `path`, `ts`, `device`, `selector`, `rel_x`, `rel_y`, `page_x_pct`, `page_y`, `is_rage`, `is_dead` |
+| `move_grids` | `pageview_id`, `site_id`, `path`, `device`, `local_day`, `cells` |
+| `events` | `id`, `site_id`, `session_id`, `pageview_id`, `ts`, `local_day`, `name`, `source` (`code` or `click`), `props` |
+| `click_events` | `id`, `site_id`, `name`, `selector`, `created_at` |
+| `funnels` | `id`, `site_id`, `name`, `steps`, `created_at` |
+| `usage_daily` | `day`, `replay_bytes`, `replay_chunks` |
+
+Starting indexes:
+
+- `sessions(site_id, started_at)`
+- `sessions(visitor_id)`, only where it is set
+- `pageviews(site_id, local_day)` and `pageviews(session_id)`
+- `clicks(site_id, path, ts)` and `clicks(session_id)`
+- `move_grids(site_id, path, local_day)`
+- `events(site_id, name, ts)` and `events(session_id)`
+
+Device type by viewport width: mobile below 768 px, tablet 768 to 1023 px, desktop from 1024 px.
+
+## 8. Dashboard
+
+Every page has a site switcher and a date range (today, 7 days, 30 days, 90 days, 12 months, custom). Filters are kept in the URL.
+
+### Sites
+
+- Add, edit and archive sites.
+- Copy the install snippet, and see when data last arrived.
+- Set the consent mode, banner, masking, allowed URL parameters and time zone.
+- See replay storage, D1 size and today's intake against the free limits.
+
+### Recordings
+
+- List of sessions, newest first: time, country, device, entry page, pages, active time, signals.
+- Filters: page visited, date, device, country, referrer, duration, returning visitor, and each frustration signal.
+- Pages of 50 using a cursor.
+
+### Replay player
+
+- Play, pause, seek, 1x to 8x speed, and skip inactivity (on by default).
+- Timeline markers for page changes, rage clicks, dead clicks and quick backs.
+- Side panel listing pages and events; selecting one jumps to it.
+- Previous and next session within the current filter, and a delete button.
+
+The browser downloads and decompresses the chunks, merges them by time, and passes them to rrweb's player. Playback starts once the first page view has loaded. A missing chunk shows a "gap in recording" marker instead of failing.
+
+Images and fonts load from the live site, so an old replay can look different if those files changed.
+
+### Heatmaps
+
+- Choose a page, device type, and click, movement or scroll view.
+- Background: the full snapshot from the newest matching page view that still has a replay, shown in a sandboxed iframe.
+- **Clicks** are placed by finding the stored selector in the snapshot. If it is missing, the page position is used, and the number placed that way is shown. Selecting an element shows its clicks and share of the total. Rage and dead clicks can be shown alone.
+- **Movement** adds up the grids.
+- **Scroll** shows the share of page views reaching each depth and marks the average first screen.
+- Below 30 page views, a small-sample notice appears.
+
+### Analytics
+
+| Metric | Definition |
+|---|---|
+| Page views | Count of page view rows |
+| Visits | Sessions, plus anonymous entry page views (those with no referrer or an external one) |
+| Known visitors | Distinct visitor IDs; labeled "consented visitors only" |
+| Returning share | Returning sessions divided by sessions with a visitor ID |
+| Pages per visit | Page views divided by visits |
+| Active time | Median per session |
+| Bounce rate | Sessions with one page view and under 10 seconds of active time |
+
+The overview has a daily chart, comparison with the previous period, and tables of top pages, entry pages, referrers, campaigns, countries, devices and browsers. It also shows what share of visits is anonymous, because those are missing from session-based metrics.
+
+### Events and funnels
+
+- List of custom and click events with counts.
+- Create a click event from a name and CSS selector, with a preview of matches on the latest snapshot.
+- A funnel has 2 to 8 ordered steps: a page (exact path or `*` wildcard), a custom event or a click event.
+- A session passes a step if it happens after the previous step. Other actions may come between.
+- Results show sessions, conversion, drop-off and median time for each step, by device or referrer.
+- "Watch drop-offs" opens Recordings filtered to sessions that stopped at a step.
+- Funnels work on past data, but a click event has no data from before it was created.
+
+### Read API
+
+Routes under `/api`: `sites`, `sessions`, `sessions/:id`, `sessions/:id/chunks/:pageviewId/:seq`, `heatmap`, `stats`, `events`, `click-events`, `funnels` and `usage`. Each checks the admin's identity, validates input, and requires a site and date range where relevant. Replay chunks are streamed from R2 as stored.
+
+## 9. Security
+
+- Cloudflare Access covers the whole dashboard host. The API also verifies the Access token's signature, audience and expiry, so a routing mistake does not expose data.
+- Alternative addresses for the dashboard Worker, such as `workers.dev` and preview URLs, are disabled or covered by Access.
+- Changes require a same-origin request.
+- Everything collected is untrusted. Replays and heatmap backgrounds render in iframes without script permission, and the dashboard has a strict Content Security Policy.
+- SQL always uses bound parameters.
+- Secrets are stored as Worker secrets, never in the repo.
+
+## 10. Public demo
+
+- The dashboard code deployed as a separate Worker with its own D1 database and R2 bucket. It has no binding to real data.
+- `DEMO=true` turns off sign-in and rejects every change on the server, not just in the UI.
+- Playwright creates the recordings by running scripted visits against `apps/sample-site` with the real tracker. A seed script adds the longer statistical history.
+- "Now" is fixed at the seed date so the demo never looks empty. The demo bucket has no expiry rule.
+- A banner says that all data is generated.
+
+## 11. Quality targets
+
+| Area | Target |
+|---|---|
+| Worker CPU | 99th percentile under 10 ms on every route |
+| Host page | No measurable layout shift; no main-thread task over 50 ms from the core script |
+| Dashboard API | Under 500 ms for a 30-day range at 12 months of data |
+| Replay start | Under 3 seconds for a 5-minute session on broadband |
+| Browsers | Current and previous versions of Chrome, Edge, Firefox and Safari |
+| Accessibility | Dashboard and banner usable by keyboard, with WCAG AA contrast |
+
+### Tests
+
+- **Unit:** validators, URL scrubbing, consent states, signals, funnel logic.
+- **Worker:** ingest against local D1 and R2, including retries, caps, bad origins and oversized bodies.
+- **Browser:** scripted visits in Chromium, Firefox and WebKit, checked through to playback.
+- **Privacy, blocking release:** type known strings into every input type and put one in a query string, then search all stored rows and decompressed chunks. Any match fails the build. Separate tests confirm that each consent mode sends nothing it should not.
+
+## 12. Milestones
+
+Each one ends in something that works.
+
+Work starts with a thin local slice through milestones 1 and 2: record one visit and watch it. The task list, with a check for each task, is in [TODO.md](TODO.md).
+
+**0. Prove the platform**
+- Deploy a vinext app that reads D1 and R2 behind Access, and an ingest Worker with a cron.
+- Done when real CPU times are measured and the vinext decision in section 3 is made.
+- Status: deployed and measured on 2026-12-28; vinext stays. Left to confirm: the first daily cleanup on Cloudflare.
+
+**1. Capture**
+- Tracker, consent modes, banner, masking, ingestion, caps and retention.
+- Done when the privacy tests pass and one real site has sent data for a week within the limits.
+
+**2. Replay**
+- Site settings, recordings list, filters, player and frustration signals.
+- Done when a multi-page visit plays from start to finish with correct markers.
+
+**3. Heatmaps**
+- Click, movement and scroll views on recorded snapshots.
+- Done when scripted clicks appear on the right elements at all three device sizes.
+
+**4. Analytics and funnels**
+- Overview, events, click events and funnels.
+- Done when every figure matches a hand-counted test dataset.
+
+**5. Demo and polish**
+- Demo data and deployment, accessibility pass, README with architecture notes.
+- Done when the demo is public and has been confirmed to hold no real data.
+
+## 13. Still to settle
+
+None of these block milestone 0.
+
+1. **Visitor locations.** Any site with EU or UK visitors should move off the `record` mode before launch.
+2. **Hostnames** for ingest, dashboard and demo, and whether a domain is already on Cloudflare.
+3. **The sites:** their domains, time zones, and any pages with forms or personal data to block.
+4. **Banner wording,** languages, and privacy policy updates for each site.
+5. **The name.** "Retrace" has not been checked for conflicts.
+
+## Sources
+
+- [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+- [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) and [pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+- [R2 pricing](https://developers.cloudflare.com/r2/pricing/) and [object lifecycles](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)
+- [Next.js on Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/) and [vinext](https://github.com/cloudflare/vinext)
+- [rrweb guide](https://github.com/rrweb-io/rrweb/blob/master/guide.md)

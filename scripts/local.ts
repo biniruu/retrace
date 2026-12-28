@@ -1,0 +1,114 @@
+// Shared by `pnpm dev` and the tests: runs the Workers on this computer, next to
+// a stand-in for the Cloudflare Access key endpoint.
+import { type ChildProcess, execFileSync, spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { connect } from "node:net";
+import { fileURLToPath } from "node:url";
+import { exportJWK, generateKeyPair, SignJWT } from "jose";
+
+export const root = fileURLToPath(new URL("..", import.meta.url));
+export const STATE = `${root}.local/state`;
+
+export const DASHBOARD = "http://localhost:3001";
+export const INGEST = "http://localhost:3002";
+
+const D1_ID = "00000000-0000-4000-8000-000000000001";
+const ACCESS_PORT = 3003;
+const ISSUER = `http://127.0.0.1:${ACCESS_PORT}`;
+const AUDIENCE = "local-test-audience";
+
+type App = "ingest" | "dashboard";
+
+/** Settings for local Workers. They replace any deploy settings in the shell. */
+export const localEnv = (probeToken: string) => ({
+  ...process.env,
+  RETRACE_D1_ID: D1_ID,
+  RETRACE_ACCESS_ISSUER: ISSUER,
+  RETRACE_ACCESS_AUDIENCE: AUDIENCE,
+  PROBE_TOKEN: probeToken,
+});
+
+export function applyMigrations(env: NodeJS.ProcessEnv) {
+  execFileSync(
+    "pnpm",
+    [
+      "exec", "cf", "d1", "migrations", "apply", D1_ID,
+      "--local", "--persist-to", STATE, "--dir", `${root}migrations`,
+    ],
+    { cwd: `${root}apps/ingest`, env, stdio: ["ignore", "ignore", "inherit"] },
+  );
+}
+
+/** Throw if anything is already listening, such as a running `pnpm dev`. */
+export async function assertPortsFree(ports: number[]) {
+  for (const port of ports) {
+    const busy = await new Promise<boolean>((resolve) => {
+      const socket = connect({ port, host: "localhost" });
+      socket.once("connect", () => { socket.destroy(); resolve(true); });
+      socket.once("error", () => resolve(false));
+    });
+    if (busy) throw new Error(`Port ${port} is in use. Stop the dev server or test run that holds it.`);
+  }
+}
+
+export async function waitFor(url: string) {
+  for (let i = 0; i < 150; i++) {
+    if (await fetch(url).then(() => true, () => false)) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`${url} did not start`);
+}
+
+type TokenOptions = { audience?: string; issuer?: string; expires?: string; wrongKey?: boolean };
+
+/** Serve a fresh public key, and sign tokens with its private half. Keys are never saved. */
+export async function startAccess() {
+  const real = await generateKeyPair("RS256");
+  const other = await generateKeyPair("RS256");
+  const jwk = { ...(await exportJWK(real.publicKey)), kid: "test", alg: "RS256", use: "sig" };
+  const server = createServer((req, res) => {
+    const found = req.url === "/cdn-cgi/access/certs";
+    res.writeHead(found ? 200 : 404, { "content-type": "application/json" });
+    res.end(found ? JSON.stringify({ keys: [jwk] }) : "{}");
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(ACCESS_PORT, "127.0.0.1", resolve);
+  });
+
+  return {
+    close: () => void server.close(),
+    token: ({ audience = AUDIENCE, issuer = ISSUER, expires = "5m", wrongKey = false }: TokenOptions = {}) =>
+      new SignJWT({ email: "admin@example.test" })
+        .setProtectedHeader({ alg: "RS256", kid: "test" })
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime(expires)
+        .sign(wrongKey ? other.privateKey : real.privateKey),
+  };
+}
+
+/** Run a package script of one app. Detached, so stopApps() can end its whole process group. */
+export const startApp = (
+  app: App,
+  script: "dev" | "preview",
+  env: NodeJS.ProcessEnv,
+  stdout: "ignore" | "inherit" = "ignore",
+): ChildProcess =>
+  spawn("pnpm", [script], {
+    cwd: `${root}apps/${app}`, env, detached: true, stdio: ["ignore", stdout, "inherit"],
+  });
+
+export async function stopApps(children: ChildProcess[]) {
+  for (const child of children) {
+    const running = child.exitCode === null && child.signalCode === null;
+    const gone = running ? new Promise((r) => child.once("exit", r)) : undefined;
+    try {
+      process.kill(-child.pid!, "SIGTERM");
+    } catch {
+      // The whole group has already ended.
+    }
+    await gone;
+  }
+}

@@ -1,0 +1,64 @@
+# Retrace
+
+A small, self-run alternative to Hotjar on Cloudflare's free plan. See [SPEC.md](SPEC.md).
+
+Status: milestone 0 deployed and measured. There are no tracking features yet, only platform probes.
+
+## Commands
+
+Needs Node 22.18 or later and pnpm 9.
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Run both Workers with hot reload; open `http://localhost:3000` |
+| `pnpm typecheck` | Type-check both Workers |
+| `pnpm test` | Build both Workers, run them locally and check them end to end |
+| `pnpm measure` | Same setup, then measure CPU per request |
+
+`pnpm dev` signs you in through a proxy on port 3000, which adds the same kind of token as Cloudflare Access. It listens on this computer only. The dashboard itself, on port 3001, still refuses requests without a token. Local data in `.local/state` is kept between runs.
+
+`dev` uses ports 3000 to 3003; `test` and `measure` use some or all of them. `test` and `measure` **erase local storage** in `.local/state` and remove their build output, which trusts a test-only sign-in issuer. Run one of the three at a time.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `apps/ingest` | Plain Worker: probe endpoints and the daily cron |
+| `apps/dashboard` | Next.js app on vinext: static shell and read API |
+| `config/resources.ts` | D1 and R2 names shared by both Workers |
+| `migrations` | D1 schema |
+| `scripts` | `pnpm dev`, and the local setup it shares with the tests |
+| `tests` | Worker and dev-server tests, and CPU measurement |
+
+## Deploy
+
+Sign in once with `npx cf auth login` from `apps/ingest`. Then, from the project root:
+
+```bash
+set -a; . ./.env.deploy; set +a
+(cd apps/ingest && npx cf deploy --secrets-file ../../.env.secrets)
+(cd apps/dashboard && npx cf deploy)
+```
+
+| File (git-ignored) | Contents |
+|---|---|
+| `.env.deploy` | The settings below; not secret |
+| `.env.secrets` | `PROBE_TOKEN`, **secret**: the ingest probes refuse requests without it |
+
+| Variable | Value |
+|---|---|
+| `RETRACE_D1_ID` | ID of the real D1 database |
+| `RETRACE_ACCESS_ISSUER` | `https://<team>.cloudflareaccess.com` |
+| `RETRACE_ACCESS_AUDIENCE` | Audience tag of the Access application |
+
+They are read at build time. Without the Access settings, the dashboard API refuses every request.
+
+## Measure CPU on Cloudflare
+
+| Command | What it does |
+|---|---|
+| `node tests/measure-remote-ingest.ts` | Send generated traffic to the deployed ingest Worker. Needs `RETRACE_INGEST_URL` and `PROBE_TOKEN` |
+| `node tests/cloudflare-cpu.ts <worker> [minutes]` | Show CPU per route from Cloudflare's request logs |
+
+Request logs are off for `retrace-ingest` because they include visitor IP addresses. Turn them on in `apps/ingest/cloudflare.config.ts` only while measuring generated traffic.
