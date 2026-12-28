@@ -11,3 +11,4 @@ import "./workers/access.ts";
 import "./workers/sites.ts";
 import "./workers/api.ts";
 import "./workers/recordings.ts";
+import "./workers/sessions.ts";

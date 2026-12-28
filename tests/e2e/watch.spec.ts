@@ -25,7 +25,7 @@ test("choosing a session in the list plays it, without running its scripts", asy
 test("the player says so when there is nothing to play", async ({ admin }) => {
   const page = await admin.newPage();
   await page.goto(`/replay?session=${"0".repeat(32)}`);
-  await expect(page.getByText("Error 404")).toBeVisible();
+  await expect(page.getByText("Error 404").first()).toBeVisible();
 });
 
 test("without signing in, the list shows no visits", async ({ visitor }) => {

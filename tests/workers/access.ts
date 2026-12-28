@@ -22,6 +22,9 @@ const ROUTES: { file: string; method: string; path: string; status: number; bad?
   { file: "usage", method: "GET", path: "/api/usage", status: 200 },
   { file: "sessions", method: "GET", path: `/api/sessions?${recent()}`, status: 200, bad: { path: "/api/sessions?site=sample&from=2026-02-30&to=2026-03-01" } },
   { file: "sessions/[id]", method: "GET", path: `/api/sessions/${none}`, status: 404 },
+  { file: "sessions/[id]", method: "DELETE", path: `/api/sessions/${none}`, status: 404 },
+  { file: "sessions/[id]/neighbors", method: "GET", path: `/api/sessions/${none}/neighbors?${recent()}`, status: 404, bad: { path: `/api/sessions/${none}/neighbors` } },
+  { file: "visitors/[id]", method: "DELETE", path: `/api/visitors/${none}`, status: 200 },
   { file: "sessions/[id]/chunks/[pageviewId]/[seq]", method: "GET", path: `/api/sessions/${none}/chunks/${none}/0`, status: 404 },
 ];
 const isChange = (method: string) => method !== "GET";
@@ -65,7 +68,9 @@ test("the API refuses bad input, and changes from another site", async () => {
       assert.equal((await api(bad.path ?? path, token, init)).status, 400, `${method} ${path}: bad input`);
     }
     if (!isChange(method)) continue;
-    assert.equal((await api(path, token, { method, headers: { "sec-fetch-site": "same-origin" }, body: "{" })).status, 400, `${method} ${path}: not JSON`);
+    if (method !== "DELETE") {
+      assert.equal((await api(path, token, { method, headers: { "sec-fetch-site": "same-origin" }, body: "{" })).status, 400, `${method} ${path}: not JSON`);
+    }
     for (const from of ["cross-site", "same-site", "none", undefined]) {
       const res = await api(path, token, { method, headers: from ? { "sec-fetch-site": from } : {}, body: "{}" });
       assert.equal(res.status, 403, `${method} ${path}: from ${from}`);

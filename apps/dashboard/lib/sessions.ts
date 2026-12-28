@@ -2,20 +2,14 @@ import { isId, replayKey, replayPrefix } from "@retrace/shared";
 import type { SessionFilter } from "./filters";
 import { Refusal } from "./refusal";
 import { oldestReplay } from "./retention";
+import type { Chunk, SessionDetails, SessionRow } from "./session-types";
 import { db, replays } from "./storage";
 
 const PAGE_SIZE = 50;
 
-export type SessionRow = {
-  id: string; startedAt: number; country: string | null; device: string | null; entryPath: string; referrer: string | null;
-  isReturning: number; pageviews: number; activeMs: number; rage: number; dead: number; quick: number; chunks: number;
-};
-
 const SESSION_COLUMNS = `id, started_at AS startedAt, country, device, entry_path AS entryPath, referrer_host AS referrer,
   is_returning AS isReturning, pageview_count AS pageviews, active_ms AS activeMs, rage_count AS rage, dead_count AS dead,
   quick_back_count AS quick, replay_chunks AS chunks`;
-
-export type Chunk = { pageviewId: string; seq: number };
 
 /**
  * One page of sessions, newest first. `before` is where the last page ended: a
@@ -35,16 +29,55 @@ export async function listSessions({ conditions, values }: SessionFilter, before
   return { sessions, next: last && results.length > PAGE_SIZE ? `${last.startedAt}-${last.id}` : null };
 }
 
+/**
+ * The recorded visits just before and after a session in the same list. "Newer"
+ * is the one above it there.
+ */
+export async function neighborsOf(sessionId: string, { conditions, values }: SessionFilter) {
+  if (!isId(sessionId)) return null;
+  const time = await db().prepare("SELECT started_at FROM sessions WHERE id = ?").bind(sessionId).first<number>("started_at");
+  if (time === null) return null;
+  const find = (side: "<" | ">", order: "ASC" | "DESC") => db().prepare(
+    `SELECT id FROM sessions
+     WHERE ${conditions.join(" AND ")} AND replay_chunks > 0 AND started_at ${side}= ? AND (started_at ${side} ? OR id ${side} ?)
+     ORDER BY started_at ${order}, id ${order} LIMIT 1`,
+  ).bind(...values, time, time, sessionId);
+  const [newer, older] = await db().batch<{ id: string }>([find(">", "ASC"), find("<", "DESC")]);
+  return { newer: newer.results[0]?.id ?? null, older: older.results[0]?.id ?? null };
+}
+
+/** Everything about one session but its recording, or null if there is no such session. */
+export async function getSession(sessionId: string): Promise<SessionDetails | null> {
+  if (!isId(sessionId)) return null;
+  const [sessions, pageviews, clicks, events] = await db().batch([
+    db().prepare(`SELECT ${SESSION_COLUMNS}, last_seen_at AS lastSeenAt, browser, os, visitor_id AS visitorId, site_id AS siteId
+      FROM sessions WHERE id = ? AND started_at > ?`).bind(sessionId, oldestReplay()),
+    db().prepare(`SELECT id, path, started_at AS startedAt, active_ms AS activeMs
+      FROM pageviews WHERE session_id = ? ORDER BY started_at, id`).bind(sessionId),
+    db().prepare(`SELECT ts, selector, is_rage AS isRage, is_dead AS isDead
+      FROM clicks WHERE session_id = ? AND (is_rage OR is_dead) ORDER BY ts`).bind(sessionId),
+    db().prepare("SELECT ts, name, props FROM events WHERE session_id = ? ORDER BY ts").bind(sessionId),
+  ]);
+  const [found] = sessions.results as (SessionDetails["session"] & { siteId: string })[];
+  if (!found) return null;
+  const { siteId, ...session } = found;
+  return {
+    session,
+    pageviews: pageviews.results as SessionDetails["pageviews"],
+    clicks: clicks.results as SessionDetails["clicks"],
+    events: events.results as SessionDetails["events"],
+    chunks: await listChunks(siteId, sessionId),
+  };
+}
+
 /** The site of a session whose replay may still be shown, or null if there is no such session. */
 async function siteOf(sessionId: string): Promise<string | null> {
   if (!isId(sessionId)) return null;
   return db().prepare("SELECT site_id FROM sessions WHERE id = ? AND started_at > ?").bind(sessionId, oldestReplay()).first<string>("site_id");
 }
 
-/** The stored chunks of a session, by page view and number, or null for an unknown session. */
-export async function listChunks(sessionId: string): Promise<Chunk[] | null> {
-  const siteId = await siteOf(sessionId);
-  if (siteId === null) return null;
+/** The stored chunks of a session, by page view and number. */
+async function listChunks(siteId: string, sessionId: string): Promise<Chunk[]> {
   const prefix = replayPrefix(siteId, sessionId);
   const chunks: Chunk[] = [];
   let cursor: string | undefined;
