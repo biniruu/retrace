@@ -107,10 +107,10 @@ test.describe("what each mode sends", () => {
 
     test(`${mode}: ${mode === "split" ? "only anonymous page counts" : "nothing"} on the pages after declining`, async ({ visitor }) => {
       const first = await openPage(visitor, mode);
-      const forgotten = mode === "record" ? first.page.waitForResponse(/\/v1\/forget/) : null;
       if (mode === "record") await expect.poll(() => first.sent.paths()).toContain("events");
       await button(first.page, "Decline").click();
-      await (await forgotten)?.finished();
+      // Until the server has confirmed the deletion.
+      await expect.poll(() => deviceStorage(first.page)).toEqual(["retrace-choice"]);
       await expect(banner(first.page)).toHaveCount(0);
       await first.page.goto("about:blank");
       const { page, sent } = await openPage(visitor, mode, "/?second");

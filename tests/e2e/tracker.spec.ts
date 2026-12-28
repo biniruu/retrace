@@ -170,24 +170,29 @@ test.describe("sessions and page views", () => {
     await page.clock.install();
     const sessionId = await visit(page);
     await page.clock.pauseAt(Date.now() + 1000);
-    const activeMs = async () => {
+    let start = 0;
+    const expectActive = async (ms: number) => {
       await page.evaluate(() => dispatchEvent(new Event("pagehide")));
-      await page.waitForTimeout(200);
-      return Number(totalsOf(sessionId)[0].active_ms);
+      await expect.poll(() => Number(totalsOf(sessionId)[0].active_ms) - start).toBe(ms);
     };
     const show = (state: string) => page.evaluate((value) => {
       Object.defineProperty(document, "visibilityState", { value, configurable: true });
       document.dispatchEvent(new Event("visibilitychange"));
     }, state);
 
-    const start = await activeMs();
+    // The clock stands still, so what has been counted so far does not change.
+    const first = page.waitForResponse((res) => res.url().endsWith("/v1/events"));
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => dispatchEvent(new Event("pagehide")));
+    await first;
+    start = Number(totalsOf(sessionId)[0].active_ms);
     await page.mouse.move(10, 10);
     await page.clock.runFor(20_000);
-    expect(await activeMs() - start).toBe(20_000);
+    await expectActive(20_000);
     // Input keeps it going. It then ends 30 seconds after the last one.
     await page.mouse.move(20, 20);
     await page.clock.runFor(5 * MINUTE);
-    expect(await activeMs() - start).toBe(50_000);
+    await expectActive(50_000);
     // Nothing counts while hidden.
     await page.mouse.move(30, 30);
     await page.clock.runFor(5000);
@@ -195,7 +200,7 @@ test.describe("sessions and page views", () => {
     await page.clock.runFor(20_000);
     await show("visible");
     await page.clock.runFor(2000);
-    expect(await activeMs() - start).toBe(57_000);
+    await expectActive(57_000);
   });
 
   test("how far a page was seen, and its size, are stored", async ({ visitor }) => {
