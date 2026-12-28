@@ -1,6 +1,6 @@
 import { DEAD_MS } from "../../packages/shared/src/index.ts";
 import { query } from "../harness.ts";
-import { changePage, expect, sendNow, test, visit } from "./visit.ts";
+import { changePage, expect, recordedVisit, sendNow, test, visit } from "./visit.ts";
 
 const signalsOf = (sessionId: string) =>
   query("SELECT rage_count, dead_count, quick_back_count FROM sessions WHERE id = ?", sessionId)[0];
@@ -11,7 +11,8 @@ test("one visit with each signal counts each of them once", async ({ visitor }) 
   // `/index.html` is the same file at another address.
   const sessionId = await visit(page);
   expect(await visit(page, "/index.html")).toBe(sessionId);
-  expect(await visit(page)).toBe(sessionId);
+  // Starting to record changes the page for a moment, which would look like an answer to a click.
+  expect(await recordedVisit(page)).toBe(sessionId);
 
   await page.locator("#broken").click();
   await page.waitForTimeout(DEAD_MS + 200);

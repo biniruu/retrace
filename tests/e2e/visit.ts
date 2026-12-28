@@ -77,9 +77,10 @@ export const sendNow = (page: Page) => page.evaluate(() => dispatchEvent(new Eve
 /** Open a page as `visit` does, and wait until the recorder has sent the page's first snapshot. */
 export async function recordedVisit(page: Page, path = "/"): Promise<string> {
   const sessionId = await visit(page, path);
+  const pageview = pageviewsOf(sessionId).at(-1)!.id as string;
   await expect(async () => {
     await sendNow(page);
-    expect(chunksOf(sessionId).length).toBeGreaterThan(0);
+    expect(chunksOf(sessionId).filter(({ key }) => key.includes(pageview)).length).toBeGreaterThan(0);
   }).toPass();
   return sessionId;
 }
