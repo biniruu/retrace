@@ -10,7 +10,7 @@ import {
 
 const PROBE_TOKEN = randomBytes(24).toString("hex");
 
-export { DASHBOARD, INGEST };
+export { DASHBOARD, INGEST, SAMPLE };
 
 export type Platform = {
   token: Awaited<ReturnType<typeof startAccess>>["token"];

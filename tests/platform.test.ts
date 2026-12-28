@@ -9,6 +9,7 @@ import "./workers/schema.ts";
 import "./workers/config.ts";
 import "./workers/events.ts";
 import "./workers/replay.ts";
+import "./workers/forget.ts";
 import "./workers/api.ts";
 
 const totalViews = async () => {
