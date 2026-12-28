@@ -123,6 +123,8 @@ test("the player can be controlled by mouse and by keyboard", async ({ visitor, 
   await seek(page, 5000);
   await expect.poll(() => timeOf(page)).toBe(5000);
   await expect(replay.getByText("Stand the pot on a tray")).toBeHidden();
+  // The recorded page repeats what had the focus there, and must not take it from the player.
+  expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Position");
   await position(page).press("ArrowRight");
   await expect.poll(() => timeOf(page)).toBe(10_000);
   await position(page).press("ArrowLeft");
