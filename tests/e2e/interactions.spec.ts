@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { query } from "../harness.ts";
-import { changePage, expect, test, visit, withConfig } from "./visit.ts";
+import { changePage, expect, sendNow, test, visit, withConfig } from "./visit.ts";
 
 const clicksOf = (sessionId: string) => query("SELECT * FROM clicks WHERE session_id = ? ORDER BY ts, id", sessionId);
 const eventsOf = (sessionId: string) =>
@@ -159,5 +159,9 @@ test("an event tracked before the config has arrived is kept", async ({ visitor 
     await route.continue();
   });
   const sessionId = await visit(page);
-  await afterLeaving(page, () => expect(eventsOf(sessionId)).toEqual([{ name: "early", source: "code", props: null }]));
+  // Not by leaving: WebKit drops what is on its way from a page whose requests are being intercepted.
+  await expect(async () => {
+    await sendNow(page);
+    expect(eventsOf(sessionId)).toEqual([{ name: "early", source: "code", props: null }]);
+  }).toPass();
 });
