@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.30
+**Next task: S10** (the owner's), then 2.1
 
 ## How to use this list
 
@@ -138,7 +138,7 @@ Can be done at any point.
 
 - [ ] **1.29 [owner] Settle the open questions:** sites, visitor locations, time zones, hostnames, consent modes, banner wording and privacy policy updates, which must allow for deleted rows staying restorable for 7 days. (§5, §13)
   - Check: every answer is written in SPEC.md. No site with EU or UK visitors uses `record`.
-- [ ] **1.30 Install guide:** snippet, Content Security Policy, masking classes, and the warning against sending personal data in events. (§4)
+- [x] **1.30 Install guide:** snippet, Content Security Policy, masking classes, and the warning against sending personal data in events. (§4)
   - Check: following only the guide gets a fresh test page recording locally.
 - [ ] **1.31 Dashboard and ingest addresses** set up as decided in 1.29, with every dashboard address behind Access. (§9)
   - Check: a signed-out request to each address, including `workers.dev` and preview addresses, gets the login page or an error, never data.

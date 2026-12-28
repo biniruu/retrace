@@ -2,7 +2,7 @@
 
 A small, self-run alternative to Hotjar on Cloudflare's free plan. See [SPEC.md](SPEC.md).
 
-Status: milestone 0 deployed and measured. The first slice of tracking works locally: visit the sample site under `pnpm dev`, then watch the visit in the dashboard. It is not deployed.
+Status: milestone 0 is deployed and measured. Tracking, consent and replays work locally, but are not deployed: visit the sample site under `pnpm dev`, then watch the visit in the dashboard.
 
 ## Commands
 
@@ -28,6 +28,10 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 
 `dev` uses ports 3000 to 3004; `test`, `test:e2e` and `measure` use some or all of them. Those three **erase local storage** in `.local/state` and remove their build output, which trusts a test-only sign-in issuer. Run one of the four at a time.
 
+## Track a site
+
+Follow [docs/INSTALL.md](docs/INSTALL.md): the script tag, the Content Security Policy, and what to hide or leave out. A browser test follows it too, with the code taken from the guide.
+
 ## Layout
 
 | Path | Contents |
@@ -39,6 +43,7 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
+| `docs` | How to add Retrace to a site |
 | `scripts` | `pnpm dev` and `pnpm site`, and the local setup they share with the tests, which adds the sample site to the local database |
 | `tests` | Worker, dev-server, unit and browser tests, and CPU measurement |
 
