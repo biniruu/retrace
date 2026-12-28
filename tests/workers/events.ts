@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { QUICK_BACK_MS, quickBacks } from "../../packages/shared/src/index.ts";
 import { eventsOf, execute, makeBatch, newId, OTHER_SITE, postBatch, postDeclaring, query } from "../harness.ts";
 
 /** Every stored visit and page view, to show that a refused request adds none. */
@@ -271,5 +272,35 @@ test("batches sent twice and out of order leave the same rows as once in order",
   assert.match(expected[0][0], /"pageview_count":2,"active_ms":8000,"rage_count":2,"dead_count":1/);
   for (const order of [[2, 1, 0], [1, 0, 2, 1, 0, 2], [0, 0, 2, 2, 1, 1]]) {
     assert.deepEqual(await rowsAfter(order), expected, order.join());
+  }
+});
+
+test("a click that turns out to be dead is marked, whichever arrives first", async () => {
+  const batch = makeBatch();
+  const { click } = eventsOf(batch.events[0].id);
+  const other = eventsOf(batch.events[0].id).click;
+  const dead = (event: typeof click) => ({ ...event, isDead: true });
+  await postBatch({ ...batch, events: [batch.events[0], click, dead(other)] });
+  await postBatch({ ...batch, events: [batch.events[0], dead(click), other] });
+  await postBatch({ ...batch, events: [batch.events[0], click] });
+  assert.deepEqual(query("SELECT is_dead FROM clicks WHERE session_id = ?", batch.session.id), [{ is_dead: 1 }, { is_dead: 1 }]);
+  assert.deepEqual(query("SELECT dead_count, rage_count FROM sessions WHERE id = ?", batch.session.id), [{ dead_count: 2, rage_count: 2 }]);
+});
+
+test("quick backs are counted by the same rule as in the tracker's shared code", async () => {
+  const visits: [string, number][][] = [
+    [["/a", 9000], ["/b", QUICK_BACK_MS - 1], ["/a", 0]],
+    [["/a", 9000], ["/b", QUICK_BACK_MS], ["/a", 0]],
+    [["/a", 0], ["/a", 0], ["/a", 0]],
+    [["/a", 0], ["/b", 100], ["/a", 100], ["/b", 100], ["/c", 0]],
+  ];
+  const expected = [1, 0, 0, 2];
+  for (const [i, pages] of visits.entries()) {
+    const batch = makeBatch();
+    const [first] = batch.events;
+    const events = pages.map(([path, activeMs], n) => ({ ...first, id: newId(), path, activeMs, startedAt: first.startedAt + n }));
+    await postBatch({ ...batch, events: events.toReversed() });
+    assert.deepEqual(query("SELECT quick_back_count FROM sessions WHERE id = ?", batch.session.id), [{ quick_back_count: expected[i] }]);
+    assert.equal(quickBacks(events).length, expected[i]);
   }
 });

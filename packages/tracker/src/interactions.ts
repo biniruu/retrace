@@ -1,7 +1,9 @@
 import {
   type ClickEvent, type ClickEventRule, type CustomEvent, GRID_COLUMNS, GRID_ROW_PX, isEventName, isProps, MAX_GRID_CELLS,
+  rageDetector,
 } from "@retrace/shared";
 import { BANNER_TAG } from "./banner.ts";
+import { watchForDead } from "./dead.ts";
 import { safely } from "./safely.ts";
 import { selectorOf } from "./selector.ts";
 import { newId } from "./session.ts";
@@ -21,26 +23,33 @@ export function customEvent(name: unknown, props: unknown, source: CustomEvent["
   return { type: "custom", id: newId(), ts: Date.now(), name, source, props: props == null ? null : { ...props } };
 }
 
-function clickOn(target: Element, event: MouseEvent): NewEvent {
+function clickOn(target: Element, event: MouseEvent, isRageAt: ReturnType<typeof rageDetector>): NewEvent {
   const box = target.getBoundingClientRect();
   // A click made with the keyboard has no position: use the middle.
   const isPointer = event.detail > 0;
   const x = isPointer ? event.clientX : box.left + box.width / 2;
   const y = isPointer ? event.clientY : box.top + box.height / 2;
+  const ts = Date.now();
   return {
-    type: "click", id: newId(), ts: Date.now(), selector: selectorOf(target),
+    type: "click", id: newId(), ts, selector: selectorOf(target),
     relX: percent(x - box.left, box.width), relY: percent(y - box.top, box.height),
     pageXPct: percent(x + window.scrollX, document.documentElement.scrollWidth),
-    pageY: Math.max(0, Math.round(y + window.scrollY)), isRage: false, isDead: false,
+    pageY: Math.max(0, Math.round(y + window.scrollY)), 
+    // Holding a key down is no rage.
+    isRage: isPointer && isRageAt({ x, y, ts }), isDead: false,
   };
 }
 
 /** Report clicks, and the click events they match, to `add`. */
 export function watchClicks(rules: ClickEventRule[], add: (event: NewEvent) => void, signal: AbortSignal) {
+  const isRageAt = rageDetector();
   window.addEventListener("click", safely((event: MouseEvent) => {
     const { target } = event;
     if (!(target instanceof Element) || target.localName === BANNER_TAG) return;
-    add(clickOn(target, event));
+    const click = clickOn(target, event, isRageAt);
+    add(click);
+    // Known only later, when the click may have been sent. The server joins the two.
+    safely(watchForDead)(target, signal, () => add({ ...click, isDead: true } as NewEvent));
     for (const rule of rules) {
       safely(() => {
         const matched = target.closest(rule.selector) && customEvent(rule.name, null, "click");

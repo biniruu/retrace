@@ -244,9 +244,9 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 
 | Signal | Definition |
 |---|---|
-| Rage click | 4 or more clicks within 2 seconds and 30 px |
-| Dead click | Click on something that looks interactive (link, button, `role="button"`, pointer cursor) with no page change, navigation, scroll or focus change within 1 second |
-| Quick back | Leaving page A for page B and returning to A after less than 7 seconds of active time on B |
+| Rage click | 4 or more clicks within 2 seconds and 30 px. The click that completes a burst is marked, so each burst counts once |
+| Dead click | Click on something that looks interactive (link, button, `role="button"`, pointer cursor) with no page change, navigation, scroll or focus change within 1 second. Downloads, links to new tabs and email links do not count, because the page cannot see what they do |
+| Quick back | Leaving page A for page B and returning to A after less than 7 seconds of active time on B. Counted by the ingest Worker from the page views |
 
 Thresholds live in `packages/shared` so they can be tuned.
 

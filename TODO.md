@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 2.5
+**Next task: S10** (the owner's), then 2.6
 
 ## How to use this list
 
@@ -161,7 +161,7 @@ Can be done at any point.
   - Check: a site added in the browser accepts a visit using its copied snippet. The §5 consent warning is beside the mode setting.
 - [x] **2.4 Usage panel:** replay storage, database size and today's intake against the free limits. (§8)
   - Check: figures match seeded totals.
-- [ ] **2.5 Frustration signals:** rage clicks, dead clicks and quick backs, with thresholds in `packages/shared`. (§4)
+- [x] **2.5 Frustration signals:** rage clicks, dead clicks and quick backs, with thresholds in `packages/shared`. (§4)
   - Check: unit tests sit just inside and outside each threshold, and one scripted visit triggers each signal once.
 - [ ] **2.6 Recordings list:** all columns, newest first, pages of 50 by cursor. (§8)
   - Check: with 120 seeded sessions, three pages show each session once, even when a new one arrives in between.

@@ -1,4 +1,4 @@
-import { type BrowserContext, expect, type Page, test as base } from "@playwright/test";
+import { type BrowserContext, expect, type Page, type Request, test as base } from "@playwright/test";
 import { gunzipSync } from "node:zlib";
 import type { SiteConfig } from "../../packages/shared/src/index.ts";
 import { SAMPLE } from "../../scripts/local.ts";
@@ -50,17 +50,39 @@ export async function changePage<Value>(page: Page, change: (value: Value) => vo
   });
 }
 
-/** Open a page of the sample site and wait until its page view is accepted. Returns the session ID. */
-export async function visit(page: Page, path = "/"): Promise<string> {
-  // Only once the page before this one has gone, because it may still be sending.
-  const nextBatch = () => page.waitForRequest((req) => req.url().endsWith("/v1/events"));
-  const first = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()).then(nextBatch);
+const pageviewIn = (req: Request): string | undefined => {
+  if (!req.url().endsWith("/v1/events") || req.method() !== "POST") return;
+  return req.postDataJSON()?.events.find((event: { type: string }) => event.type === "pageview")?.id;
+};
+/** The page views each page has sent anything about. */
+const sentBy = new WeakMap<Page, Set<string>>();
+
+/** Open a page of the sample site and wait until its page view is accepted. Returns the IDs of the session and page view. */
+async function open(page: Page, path: string) {
+  const sent = sentBy.get(page) ?? new Set();
+  if (!sentBy.has(page)) {
+    sentBy.set(page, sent);
+    page.on("request", (req) => {
+      const id = pageviewIn(req);
+      if (id) sent.add(id);
+    });
+  }
+  // The page before this one may still send its last batch, even after it has gone.
+  const old = new Set(sent);
+  const nextBatch = () => page.waitForRequest((req) => {
+    const id = pageviewIn(req);
+    return id !== undefined && !old.has(id);
+  });
+  const first = nextBatch();
   await page.goto(`${SAMPLE}${path}`);
   let request = await first;
   // The local database can be busy for a moment. The tracker then tries again.
   while ((await request.response())?.status() !== 204) request = await nextBatch();
-  return request.postDataJSON().session.id;
+  return { session: request.postDataJSON().session.id as string, pageview: pageviewIn(request)! };
 }
+
+/** Open a page of the sample site and wait until its page view is accepted. Returns the session ID. */
+export const visit = async (page: Page, path = "/"): Promise<string> => (await open(page, path)).session;
 
 export const pageviewsOf = (sessionId: string) =>
   query("SELECT id, path, is_entry FROM pageviews WHERE session_id = ? ORDER BY started_at", sessionId);
@@ -76,10 +98,10 @@ export const sendNow = (page: Page) => page.evaluate(() => dispatchEvent(new Eve
 
 /** Open a page as `visit` does, and wait until the recorder has sent the page's first snapshot. */
 export async function recordedVisit(page: Page, path = "/"): Promise<string> {
-  const sessionId = await visit(page, path);
+  const { session: sessionId, pageview } = await open(page, path);
   await expect(async () => {
     await sendNow(page);
-    expect(chunksOf(sessionId).length).toBeGreaterThan(0);
+    expect(chunksOf(sessionId).filter(({ key }) => key.includes(pageview)).length).toBeGreaterThan(0);
   }).toPass();
   return sessionId;
 }
