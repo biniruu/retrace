@@ -85,9 +85,6 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: 2.2.3
         version: 2.2.3(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(terser@5.51.4))(workerd@1.20261217.1)
-      '@retrace/tracker':
-        specifier: workspace:*
-        version: link:../../packages/tracker
       cf:
         specifier: 1.4.0
         version: 1.4.0(@types/node@26.6.12)

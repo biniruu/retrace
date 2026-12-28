@@ -1,6 +1,6 @@
 // Builds the files that the ingest Worker serves: `r.js`, and the recorder that
 // it loads. The recorder's name holds a hash of its contents, so it can be
-// cached for good.
+// cached for good. Run by apps/ingest/vite.config.ts.
 import { readdirSync } from "node:fs";
 import { build, type InlineConfig } from "vite";
 
