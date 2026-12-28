@@ -1,8 +1,10 @@
 import { adminOnly } from "../../../lib/access";
-import { readRange } from "../../../lib/refusal";
+import { readFilter } from "../../../lib/filters";
 import { listSessions } from "../../../lib/sessions";
 
 export const dynamic = "force-dynamic";
 
-export const GET = adminOnly(async (request) =>
-  Response.json({ sessions: await listSessions(readRange(new URL(request.url).searchParams)) }));
+export const GET = adminOnly(async (request) => {
+  const { searchParams } = new URL(request.url);
+  return Response.json(await listSessions(readFilter(searchParams), searchParams.get("before")));
+});

@@ -1,38 +1,44 @@
-import { DAY_MS, isId, momentsAround, replayKey, replayPrefix } from "@retrace/shared";
-import type { Range } from "./refusal";
+import { isId, replayKey, replayPrefix } from "@retrace/shared";
+import type { SessionFilter } from "./filters";
+import { Refusal } from "./refusal";
+import { oldestReplay } from "./retention";
 import { db, replays } from "./storage";
 
-const RETENTION_MS = 30 * DAY_MS;
+const PAGE_SIZE = 50;
 
 export type SessionRow = {
-  id: string;
-  startedAt: number;
-  entryPath: string;
-  pageviews: number;
-  chunks: number;
+  id: string; startedAt: number; country: string | null; device: string | null; entryPath: string; referrer: string | null;
+  isReturning: number; pageviews: number; activeMs: number; rage: number; dead: number; quick: number; chunks: number;
 };
+
+const SESSION_COLUMNS = `id, started_at AS startedAt, country, device, entry_path AS entryPath, referrer_host AS referrer,
+  is_returning AS isReturning, pageview_count AS pageviews, active_ms AS activeMs, rage_count AS rage, dead_count AS dead,
+  quick_back_count AS quick, replay_chunks AS chunks`;
 
 export type Chunk = { pageviewId: string; seq: number };
 
-/** A site's newest visits in a range of dates, as far as their replays can still exist. */
-export async function listSessions({ siteId, from, to }: Range): Promise<SessionRow[]> {
-  // The index is on the time. The date is the exact limit, in the site's time zone.
-  const { start, end } = momentsAround(from, to);
-  const { results } = await db()
-    .prepare(
-      `SELECT id, started_at AS startedAt, entry_path AS entryPath, pageview_count AS pageviews, replay_chunks AS chunks
-       FROM sessions WHERE site_id = ? AND started_at >= ? AND started_at < ? AND local_day BETWEEN ? AND ?
-       ORDER BY started_at DESC LIMIT 50`,
-    )
-    .bind(siteId, Math.max(start, Date.now() - RETENTION_MS), end, from, to)
-    .all<SessionRow>();
-  return results;
+/**
+ * One page of sessions, newest first. `before` is where the last page ended: a
+ * place in time, so that visits which arrive in between move nothing.
+ */
+export async function listSessions({ conditions, values }: SessionFilter, before: string | null) {
+  const cursor = before === null ? null : /^(\d{1,15})-([0-9a-f]{32})$/.exec(before);
+  if (before !== null && !cursor) throw new Refusal(400, "The page is not valid", ["before"]);
+  const [time, id] = cursor ? [Number(cursor[1]), cursor[2]] : [];
+  const { results } = await db().prepare(
+    `SELECT ${SESSION_COLUMNS} FROM sessions
+     WHERE ${[...conditions, ...(cursor ? ["started_at <= ?", "(started_at < ? OR id < ?)"] : [])].join(" AND ")}
+     ORDER BY started_at DESC, id DESC LIMIT ${PAGE_SIZE + 1}`,
+  ).bind(...values, ...(cursor ? [time!, time!, id!] : [])).all<SessionRow>();
+  const sessions = results.slice(0, PAGE_SIZE);
+  const last = sessions.at(-1);
+  return { sessions, next: last && results.length > PAGE_SIZE ? `${last.startedAt}-${last.id}` : null };
 }
 
-/** The site a session belongs to, or null if there is no such session. */
+/** The site of a session whose replay may still be shown, or null if there is no such session. */
 async function siteOf(sessionId: string): Promise<string | null> {
   if (!isId(sessionId)) return null;
-  return db().prepare("SELECT site_id FROM sessions WHERE id = ?").bind(sessionId).first<string>("site_id");
+  return db().prepare("SELECT site_id FROM sessions WHERE id = ? AND started_at > ?").bind(sessionId, oldestReplay()).first<string>("site_id");
 }
 
 /** The stored chunks of a session, by page view and number, or null for an unknown session. */

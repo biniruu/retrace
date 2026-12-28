@@ -20,9 +20,10 @@ test("the dashboard lists sessions, newest first, and only recent ones", async (
   const ids = sessions.map((session) => session.id);
   assert.ok(ids.indexOf(newer.id) < ids.indexOf(older.id));
   assert.ok(ids.includes(older.id) && !ids.includes(expired.id));
-  const [{ started_at: startedAt }] = query("SELECT started_at FROM sessions WHERE id = ?", newer.id);
+  const [{ started_at: startedAt, country }] = query("SELECT started_at, country FROM sessions WHERE id = ?", newer.id);
   assert.deepEqual(sessions[0], {
-    id: newer.id, startedAt, entryPath: "/", pageviews: 1, chunks: 1,
+    id: newer.id, startedAt, country, device: "desktop", entryPath: "/", referrer: null, isReturning: 0,
+    pageviews: 1, activeMs: 0, rage: 0, dead: 0, quick: 0, chunks: 1,
   });
 });
 

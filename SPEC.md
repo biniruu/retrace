@@ -365,7 +365,7 @@ Every page has a site switcher and a date range (today, 7 days, 30 days, 90 days
 ### Recordings
 
 - List of sessions, newest first: time, country, device, entry page, pages, active time, signals.
-- Filters: page visited, date, device, country, referrer, duration, returning visitor, and each frustration signal.
+- Filters: page visited (exact path, or one `*` wildcard), date, device, country, referrer, active time, returning visitor, and each frustration signal.
 - Pages of 50 using a cursor.
 
 ### Replay player
@@ -406,7 +406,7 @@ The overview has a daily chart, comparison with the previous period, and tables 
 
 - List of custom and click events with counts.
 - Create a click event from a name and CSS selector, with a preview of matches on the latest snapshot.
-- A funnel has 2 to 8 ordered steps: a page (exact path or `*` wildcard), a custom event or a click event.
+- A funnel has 2 to 8 ordered steps: a page (exact path, or one `*` wildcard), a custom event or a click event.
 - A session passes a step if it happens after the previous step. Other actions may come between.
 - Results show sessions, conversion, drop-off and median time for each step, by device or referrer.
 - "Watch drop-offs" opens Recordings filtered to sessions that stopped at a step.

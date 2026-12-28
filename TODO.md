@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 2.6
+**Next task: S10** (the owner's), then 2.9
 
 ## How to use this list
 
@@ -163,11 +163,11 @@ Can be done at any point.
   - Check: figures match seeded totals.
 - [x] **2.5 Frustration signals:** rage clicks, dead clicks and quick backs, with thresholds in `packages/shared`. (§4)
   - Check: unit tests sit just inside and outside each threshold, and one scripted visit triggers each signal once.
-- [ ] **2.6 Recordings list:** all columns, newest first, pages of 50 by cursor. (§8)
+- [x] **2.6 Recordings list:** all columns, newest first, pages of 50 by cursor. (§8)
   - Check: with 120 seeded sessions, three pages show each session once, even when a new one arrives in between.
-- [ ] **2.7 Recordings filters**, all of those in §8.
+- [x] **2.7 Recordings filters**, all of those in §8.
   - Check: each filter alone, and two combined, return the expected seeded sessions.
-- [ ] **2.8 Hide replays at 30 days**, even if the file still exists. (§5)
+- [x] **2.8 Hide replays at 30 days**, even if the file still exists. (§5)
   - Check: a session aged 30 days is missing from the list, and its chunk route returns 404.
 - [ ] **2.9 Player loading:** merge chunks from several pages, start after the first page view loads, show a gap marker for a missing chunk. (§8)
   - Check: a three-page visit plays in order; with one chunk deleted, it shows the gap and continues.

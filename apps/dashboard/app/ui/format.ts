@@ -8,3 +8,15 @@ export function formatBytes(bytes: number): string {
   const value = bytes / 1000 ** power;
   return `${value.toLocaleString(undefined, { maximumFractionDigits: value < 10 && power > 0 ? 1 : 0 })} ${units[power]}`;
 }
+
+/** Minutes and seconds, as in 4:05. */
+export function formatDuration(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+const countries = new Intl.DisplayNames(undefined, { type: "region" });
+/** The name of a country, from its two letters. */
+export function formatCountry(code: string | null): string {
+  return code === null ? "Unknown" : (countries.of(code) ?? code);
+}

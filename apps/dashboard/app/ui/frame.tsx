@@ -62,6 +62,8 @@ export function Frame({ title, hasRange = true, empty, children }: Props) {
     const params = changed(shared(query ?? new URLSearchParams()), more).toString();
     return params ? `${path}?${params}` : path;
   };
+  // A place in a list means nothing for another site or other dates.
+  const choose = (changes: Changes) => setQuery({ ...changes, before: null });
   const site = data?.sites.find(({ id }) => id === query?.get("site")) ?? data?.sites[0];
   const today = site && dayIn(site.timezone, Date.now());
   const chosen = query && today ? rangeOf(query, today) : undefined;
@@ -90,7 +92,7 @@ export function Frame({ title, hasRange = true, empty, children }: Props) {
           <div className="controls">
             <label>
               Site
-              <select value={site.id} onChange={(e) => setQuery({ site: e.target.value })}>
+              <select value={site.id} onChange={(e) => choose({ site: e.target.value })}>
                 {data.sites.map(({ id, name, isArchived }) => <option key={id} value={id}>{name}{isArchived && " (archived)"}</option>)}
               </select>
             </label>
@@ -99,7 +101,7 @@ export function Frame({ title, hasRange = true, empty, children }: Props) {
                 Dates
                 <select
                   value={chosen.range}
-                  onChange={(e) => setQuery(e.target.value === "custom"
+                  onChange={(e) => choose(e.target.value === "custom"
                     ? { range: "custom", from: chosen.from, to: chosen.to }
                     : { range: e.target.value, from: null, to: null })}
                 >
@@ -114,7 +116,7 @@ export function Frame({ title, hasRange = true, empty, children }: Props) {
                 <input
                   type="date" value={chosen[end]} required
                   min={end === "to" ? chosen.from : addDays(chosen.to, -365)} max={end === "from" ? chosen.to : today}
-                  onChange={(e) => { if (e.target.validity.valid) setQuery({ [end]: e.target.value }); }}
+                  onChange={(e) => { if (e.target.validity.valid) choose({ [end]: e.target.value }); }}
                 />
               </label>
             ))}
