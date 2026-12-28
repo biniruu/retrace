@@ -209,13 +209,15 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 | Setting | Value |
 |---|---|
 | Package | `@rrweb/record`, exact version pinned |
-| `maskAllInputs` | `true` |
+| `maskInputOptions` | Every `input`, `textarea` and `select`. rrweb's `maskAllInputs` is not used, because it leaves hidden and file inputs readable |
 | `maskTextClass` | `rr-mask`, plus per-site selectors |
+| `maskTextSelector` | `contenteditable` elements, and the text inside a `textarea` |
 | `blockClass` | `rr-block`, plus per-site selectors |
 | `recordCanvas`, `recordCrossOriginIframes`, `collectFonts` | `false` |
 | `sampling` | Mouse movement every 50 ms, scroll every 150 ms, last input value only |
 
-- Page addresses inside rrweb events are scrubbed before buffering, using the URL rules in section 5.
+- Every address inside rrweb events is scrubbed before buffering, using the URL rules in section 5. That includes addresses of images, fonts and style sheets, because they can carry the page's own address. An image that needs its query string is therefore missing or full size in a replay.
+- The same step masks a field's original value, which rrweb keeps if the visitor has emptied the field.
 - Recording pauses after 5 minutes without activity and resumes with a new full snapshot.
 - Recording stops at 60 minutes or 20 MB compressed per session.
 
