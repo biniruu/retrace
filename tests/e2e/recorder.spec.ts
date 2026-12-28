@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { SAMPLE } from "../../scripts/local.ts";
 import { query } from "../harness.ts";
-import { changePage, chunksOf, expect, test, visit, withConfig } from "./visit.ts";
+import { changePage, chunksOf, expect, recordedVisit, sendNow, test, visit, withConfig } from "./visit.ts";
 
 const FULL_SNAPSHOT = 2;
 
@@ -269,4 +269,14 @@ test.describe("limits", () => {
     expect(requests.filter((url) => url.includes("/v1/replay/"))).toHaveLength(1);
     expect(requests.filter((url) => url.endsWith("/v1/events")).length).toBeGreaterThan(1);
   });
+});
+
+test("a last chunk that fails is sent again if the page was only hidden", async ({ visitor }) => {
+  const page = await visitor.newPage();
+  const sessionId = await recordedVisit(page);
+  await page.route("**/v1/replay/**", (route) => route.fulfill({ status: 500 }), { times: 1 });
+  await page.evaluate(() => { document.querySelector("h1")!.textContent = "Still here"; });
+  await page.waitForTimeout(100);
+  await sendNow(page);
+  await expect.poll(() => chunksOf(sessionId).map((chunk) => chunk.text).join("\n")).toContain("Still here");
 });
