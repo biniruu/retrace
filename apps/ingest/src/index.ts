@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { cleanUp } from "./cleanup.ts";
 import { getConfig } from "./config.ts";
 import { postEvents } from "./events.ts";
 import { postForget } from "./forget.ts";
@@ -101,6 +102,9 @@ export default {
   },
 
   async scheduled(controller) {
+    await cleanUp(controller.scheduledTime);
+
+    // Milestone 0 only.
     const cutoff = utcDay(controller.scheduledTime - RETENTION_DAYS * DAY_MS);
     const { meta } = await env.DB.prepare(
       "DELETE FROM probe_rows WHERE id IN (SELECT id FROM probe_rows WHERE day < ? LIMIT 5000)",

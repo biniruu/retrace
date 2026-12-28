@@ -14,6 +14,7 @@
     "test": "node --test --test-concurrency=1 tests/platform.test.ts tests/dev.test.ts",
     "test:unit": "node --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test",
+    "test:privacy": "playwright test privacy consent",
     "measure": "node tests/measure-cpu.ts"
   },
   "devDependencies": {

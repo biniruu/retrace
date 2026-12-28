@@ -336,6 +336,7 @@ Times are UTC milliseconds. `local_day` is the date in the site's time zone, set
 | `click_events` | `id`, `site_id`, `name`, `selector`, `created_at` |
 | `funnels` | `id`, `site_id`, `name`, `steps`, `created_at` |
 | `usage_daily` | `day`, `replay_bytes`, `replay_chunks` |
+| `cleanups` | `ran_at`, `deleted` |
 
 Starting indexes:
 

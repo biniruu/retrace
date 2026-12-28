@@ -17,6 +17,7 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
 | `pnpm test:e2e` | Build both Workers, then visit the sample site in a real browser. Once: `pnpm exec playwright install chromium` |
 | `pnpm site` | Add or edit a tracked site; without arguments it lists its options. Uses the local database unless given `--deployed` |
+| `pnpm test:privacy` | Only the browser tests for privacy and consent. A release must not go out while any of them fails |
 | `pnpm measure` | Same setup, then measure CPU per request |
 
 `pnpm dev` signs you in through a proxy on port 3000, which adds the same kind of token as Cloudflare Access. It listens on this computer only. The dashboard itself, on port 3001, still refuses requests without a token. Local data in `.local/state` is kept between runs.
@@ -42,6 +43,8 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 | `tests` | Worker, dev-server, unit and browser tests, and CPU measurement |
 
 ## Deploy
+
+Run all the tests first, and do not deploy if one fails: `pnpm test:privacy` in particular checks that nothing typed is stored.
 
 Sign in once with `npx cf auth login` from `apps/ingest`. Then, from the project root:
 
