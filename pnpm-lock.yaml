@@ -82,6 +82,12 @@ importers:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)(terser@5.51.4)
 
+  apps/sample-site:
+    devDependencies:
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@26.6.12)(terser@5.51.4)
+
 packages:
 
   '@cloudflare/build-output-utils@1.0.5':

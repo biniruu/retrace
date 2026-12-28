@@ -11,14 +11,16 @@ Needs Node 22.18 or later and pnpm 9.
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Run both Workers with hot reload; open `http://localhost:3000` |
+| `pnpm dev` | Run both Workers and the sample site with hot reload; open `http://localhost:3000` |
 | `pnpm typecheck` | Type-check both Workers, the scripts and the tests |
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm measure` | Same setup, then measure CPU per request |
 
 `pnpm dev` signs you in through a proxy on port 3000, which adds the same kind of token as Cloudflare Access. It listens on this computer only. The dashboard itself, on port 3001, still refuses requests without a token. Local data in `.local/state` is kept between runs.
 
-`dev` uses ports 3000 to 3003; `test` and `measure` use some or all of them. `test` and `measure` **erase local storage** in `.local/state` and remove their build output, which trusts a test-only sign-in issuer. Run one of the three at a time.
+The sample site, on port 3004, is a made-up page to visit and record. Its form sends nothing.
+
+`dev` uses ports 3000 to 3004; `test` and `measure` use some or all of them. `test` and `measure` **erase local storage** in `.local/state` and remove their build output, which trusts a test-only sign-in issuer. Run one of the three at a time.
 
 ## Layout
 
@@ -26,6 +28,7 @@ Needs Node 22.18 or later and pnpm 9.
 |---|---|
 | `apps/ingest` | Plain Worker: probe endpoints and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: static shell and read API |
+| `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
 | `scripts` | `pnpm dev`, and the local setup it shares with the tests |
