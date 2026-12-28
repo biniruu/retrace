@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { type ChildProcess, execFileSync } from "node:child_process";
+import { request } from "node:http";
 import {
   applyMigrations, assertPortsFree, DASHBOARD, INGEST, localEnv, root,
   startAccess, startApp, STATE, stopApps, waitFor,
@@ -28,11 +29,15 @@ export async function startPlatform(): Promise<Platform> {
   applyMigrations(env);
 
   const access = await startAccess();
-  const ingest = startApp("ingest", "preview", env);
-  const dashboard = startApp("dashboard", "preview", env);
+  const apps: ChildProcess[] = [];
+  const start = (name: "ingest" | "dashboard") => {
+    const app = startApp(name, "preview", env);
+    apps.push(app);
+    return app.pid!;
+  };
 
   const stop = async () => {
-    await stopApps([ingest, dashboard]);
+    await stopApps(apps);
     access.close();
     // This build trusts the stand-in issuer, so do not leave it to be deployed.
     for (const app of ["ingest", "dashboard"]) {
@@ -41,13 +46,16 @@ export async function startPlatform(): Promise<Platform> {
   };
 
   try {
-    await Promise.all([waitFor(`${INGEST}/health`), waitFor(DASHBOARD)]);
+    // One at a time, because they share one local database. See scripts/dev.ts.
+    const ingest = start("ingest");
+    await waitFor(`${INGEST}/health`);
+    const dashboard = start("dashboard");
+    await waitFor(DASHBOARD);
+    return { pids: { ingest, dashboard }, stop, token: access.token };
   } catch (error) {
     await stop();
     throw error;
   }
-
-  return { pids: { ingest: ingest.pid!, dashboard: dashboard.pid! }, stop, token: access.token };
 }
 
 const PATHS = ["/", "/about", "/pricing", "/blog", "/contact"];
@@ -63,5 +71,28 @@ export function makeRows(count: number, daysAgo = (i: number) => i % 30) {
 
 export const postProbe = (path: string, body: BodyInit, token = PROBE_TOKEN) =>
   fetch(`${INGEST}/probe/${path}`, { method: "POST", body, headers: { "x-probe-token": token } });
+
+/**
+ * The status for a body of `size` bytes, sending only the first 1 KB of it.
+ *
+ * The Worker refuses by declared size, before the body has arrived. If the rest
+ * is still being sent, the local server's write can fail with EPIPE, which it
+ * reports as a 500. Sending no more than this leaves nothing to interrupt.
+ */
+export const postDeclaring = (path: string, size: number) =>
+  new Promise<number | undefined>((resolve, reject) => {
+    const req = request(`${INGEST}/probe/${path}`, {
+      method: "POST",
+      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size },
+      timeout: 10_000,
+    }, (res) => {
+      resolve(res.statusCode);
+      req.destroy();
+    });
+    // Does nothing once the promise is resolved.
+    req.on("error", reject);
+    req.on("timeout", () => req.destroy(new Error("No answer before the rest of the body")));
+    req.write(Buffer.alloc(1024));
+  });
 
 export const postEvents = (rows: unknown) => postProbe("events", JSON.stringify(rows));

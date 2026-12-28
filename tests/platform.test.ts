@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { DASHBOARD, INGEST, makeRows, type Platform, postEvents, postProbe, startPlatform } from "./harness.ts";
+import { DASHBOARD, INGEST, makeRows, type Platform, postDeclaring, postEvents, postProbe, startPlatform } from "./harness.ts";
 
 let platform: Platform;
 before(async () => { platform = await startPlatform(); });
@@ -63,7 +63,7 @@ test("ingest rejects bad event batches", async () => {
   assert.equal((await postEvents([])).status, 400);
   const broken = await postProbe("events", "{");
   assert.equal(broken.status, 400);
-  assert.equal((await postEvents("x".repeat(70_000))).status, 413);
+  assert.equal(await postDeclaring("events", 70_000), 413);
 });
 
 test("a compressed chunk comes back byte for byte", async () => {
@@ -77,9 +77,7 @@ test("a compressed chunk comes back byte for byte", async () => {
 });
 
 test("ingest refuses an oversized chunk", async () => {
-  const body = Buffer.alloc(5 * 1024 * 1024 + 1);
-  const res = await postProbe("chunk/too-big", body);
-  assert.equal(res.status, 413);
+  assert.equal(await postDeclaring("chunk/too-big", 5 * 1024 * 1024 + 1), 413);
   assert.equal((await api("/api/object?key=too-big", await platform.token())).status, 404);
 });
 
