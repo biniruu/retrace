@@ -329,7 +329,7 @@ Times are UTC milliseconds. `local_day` is the date in the site's time zone, set
 | `sessions` | `id`, `site_id`, `visitor_id?`, `is_returning`, `started_at`, `last_seen_at`, `local_day`, `entry_path`, `exit_path`, `referrer_host`, `utm_source`, `utm_medium`, `utm_campaign`, `country`, `device`, `browser`, `os`, `pageview_count`, `active_ms`, `rage_count`, `dead_count`, `quick_back_count`, `replay_bytes`, `replay_chunks` |
 | `pageviews` | `id`, `site_id`, `session_id?`, `path`, `started_at`, `local_day`, `is_entry`, `referrer_host`, `utm_*`, `country`, `device`, `active_ms`, `max_scroll_pct`, `doc_w`, `doc_h`, `has_snapshot` |
 | `clicks` | `id`, `site_id`, `session_id`, `pageview_id`, `path`, `ts`, `device`, `selector`, `rel_x`, `rel_y`, `page_x_pct`, `page_y`, `is_rage`, `is_dead` |
-| `move_grids` | `pageview_id`, `site_id`, `path`, `device`, `local_day`, `cells` |
+| `move_grids` | `pageview_id`, `site_id`, `path`, `device`, `local_day`, `cells`, `samples` |
 | `events` | `id`, `site_id`, `session_id`, `pageview_id`, `ts`, `local_day`, `name`, `source` (`code` or `click`), `props` |
 | `click_events` | `id`, `site_id`, `name`, `selector`, `created_at` |
 | `funnels` | `id`, `site_id`, `name`, `steps`, `created_at` |
