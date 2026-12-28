@@ -227,6 +227,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 - **Events:** JSON, sent every 10 seconds and when the page is hidden.
 - **Replay:** sent every 10 seconds or at 200 KB of raw data, compressed with `CompressionStream`.
 - **Leaving the page:** compression may not finish in time, so the last chunk goes uncompressed with `sendBeacon` if it is under 60 KB. Larger remainders are dropped.
+- **On its way when the visitor leaves:** requests up to 20 KB may finish after the page has closed. Otherwise the browser cancels them, and a replay with a missing chunk is broken from there on.
 - **Failures:** retry network errors and 5xx responses three times, after 1, 4 and 15 seconds. Stop on any 4xx. If a chunk is lost, the next one starts with a new full snapshot.
 - Requests use `text/plain` to avoid a CORS preflight.
 
