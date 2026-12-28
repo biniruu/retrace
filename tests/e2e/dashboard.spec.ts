@@ -55,7 +55,7 @@ test("the dashboard works under its Content Security Policy", async ({ visitor, 
     await page.goto(path);
     await expect(page.getByRole("combobox", { name: "Site", exact: true })).toBeVisible();
     if (path.startsWith("/replay")) {
-      await expect(page.frameLocator("iframe").getByRole("heading", { name: "Growing ferns indoors" })).toBeVisible();
+      await expect(page.frameLocator("iframe[title='Recorded page']").getByRole("heading", { name: "Growing ferns indoors" })).toBeVisible();
     }
     expect(refused).toEqual([]);
     // It does refuse a script that something managed to add.

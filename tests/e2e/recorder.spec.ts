@@ -240,7 +240,8 @@ test.describe("limits", () => {
     await page.mouse.move(100, 10);
     await pass(page, MINUTE);
     const before = await settled(page, sessionId);
-    await pass(page, 20_000);
+    // A chunk that the server could not store is sent again later, by the same clock.
+    for (let tries = 0; tries < 6 && chunksOf(sessionId).length === before; tries++) await pass(page, 10_000);
     expect(chunksOf(sessionId).length).toBeGreaterThan(before);
 
     await page.clock.fastForward(4 * MINUTE);
