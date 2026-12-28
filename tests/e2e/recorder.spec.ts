@@ -164,8 +164,12 @@ test.describe("limits", () => {
     const sessionId = await visit(page);
     await recorded(page, sessionId, "Growing ferns indoors");
     await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
-    // Let a chunk that is on its way arrive.
-    await page.waitForTimeout(200);
+    // Let the chunks that are on their way arrive.
+    await expect(async () => {
+      const count = chunksOf(sessionId).length;
+      await page.waitForTimeout(400);
+      expect(chunksOf(sessionId)).toHaveLength(count);
+    }).toPass();
     return sessionId;
   }
 
