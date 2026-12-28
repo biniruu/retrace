@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { type OutgoingHttpHeaders, request } from "node:http";
 import { after, before, test } from "node:test";
-import { assertPortsFree, DASHBOARD, root, SAMPLE, waitFor } from "../scripts/local.ts";
+import { assertPortsFree, DASHBOARD, INGEST, root, SAMPLE, waitFor } from "../scripts/local.ts";
 
 const PROXY = "http://localhost:3000";
 let dev: ChildProcess;
@@ -35,6 +35,12 @@ test("the sample site serves its page, and only its page", async () => {
   assert.equal(res.status, 200);
   assert.match(await res.text(), /<h1>Growing ferns indoors<\/h1>/);
   assert.equal((await fetch(`${SAMPLE}/missing`)).status, 404);
+});
+
+test("the dev ingest server serves the tracker", async () => {
+  const res = await fetch(`${INGEST}/r.js`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type") ?? "", /javascript/);
 });
 
 /** The status of a raw request; fetch() cannot set Host or open a WebSocket this way. */

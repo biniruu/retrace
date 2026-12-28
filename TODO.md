@@ -2,18 +2,18 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S5**
+**Next task: S6**
 
 ## How to use this list
 
 1. Work top to bottom, one task at a time. Read the `§` sections named in the task first.
 2. Write the test named under **Check** as part of the task.
-3. Tick a task only after its check, `pnpm typecheck` and `pnpm test` all pass. Then update "Next task" above.
+3. Tick a task only after its check, `pnpm typecheck` and all test commands pass. Then update "Next task" above.
 4. If a check cannot be run, leave the box empty and write why under the task.
 5. If the work shows the spec is wrong, stop and ask the owner. Change SPEC.md and this file together.
 6. Tasks marked **[owner]** need the owner's action or approval. Do not work around them.
 
-Test commands: `pnpm test` runs the Worker and dev-server tests today. S5 adds `pnpm test:unit` and S9 adds `pnpm test:e2e` (Playwright). From then on, all three must pass.
+Test commands: `pnpm test` runs the Worker and dev-server tests, `pnpm test:unit` the unit tests, and `pnpm test:e2e` the browser tests (Playwright). All three must pass.
 
 ---
 
@@ -31,7 +31,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: a Worker test applies the migrations to an empty database and reads the seeded site back.
 - [x] **S4. Accept a session and page view.** Add `POST /v1/events` for those two types only. Check the site key, origin, 64 KB limit and ID format. (§6)
   - Check: Worker tests show a valid batch stored, the same batch sent twice stored once, and a wrong origin, bad ID and oversized body refused with nothing stored.
-- [ ] **S5. Tracker core.** Create `packages/tracker`, and serve the script at `GET /r.js`. It creates session and page view IDs and sends the first event batch, with query strings and fragments removed. (§4, §5)
+- [x] **S5. Tracker core.** Create `packages/tracker`, and serve the script at `GET /r.js`. It creates session and page view IDs and sends the first event batch, with query strings and fragments removed. (§4, §5)
   - Check: unit tests cover address scrubbing. Loading the sample page with `?email=x@example.test#top` stores one page view whose path has neither.
 - [ ] **S6. Accept a replay chunk.** Add `POST /v1/replay/...`: write the body to R2 unchanged, count bytes against the 300 MB daily cap and the 20 MB session cap. (§6)
   - Check: Worker tests show a chunk returned byte for byte, 404 for an unknown session, and 413 with nothing stored when either cap is reached.
@@ -39,7 +39,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: after typing a known string on the sample page, the decompressed chunks contain a full snapshot but neither the string nor the query string.
 - [ ] **S8. Watch it.** Add `GET /api/sessions` and `GET /api/sessions/:id/chunks/:pageviewId/:seq`, a plain list page, and a page with rrweb's player in an iframe without script permission. (§8, §9)
   - Check: both routes return 401 without a token. Clicking a session in the list starts playback.
-- [ ] **S9. Prove the whole path.** Add `pnpm test:e2e`: Playwright visits the sample page, clicks, types a known string, then opens the dashboard and plays the visit. Set `navigator.webdriver` to false in the test browser, because task 1.10 makes the tracker ignore automation.
+- [ ] **S9. Prove the whole path.** Add a browser test: Playwright visits the sample page, clicks, types a known string, then opens the dashboard and plays the visit. Set `navigator.webdriver` to false in the test browser, because task 1.10 makes the tracker ignore automation.
   - Check: the test finds the page heading and masked input inside the replay, and finds the typed string in no D1 row or decompressed chunk.
 - [ ] **S10. [owner] Try it yourself.** Run `pnpm dev`, visit `localhost:3004`, then open `localhost:3000`.
   - Check: you can watch your own visit, and what you typed appears as asterisks.

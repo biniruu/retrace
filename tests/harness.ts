@@ -38,11 +38,11 @@ function addOtherSite() {
 }
 
 /** Build both Workers and run them locally on empty storage. */
-export async function startPlatform(): Promise<Platform> {
+export async function startPlatform({ sampleSite = false } = {}): Promise<Platform> {
   const env = localEnv(PROBE_TOKEN);
 
   // Before anything is erased.
-  await assertPortsFree([3001, 3002, 3003]);
+  await assertPortsFree([3001, 3002, 3003, ...(sampleSite ? [3004] : [])]);
   rmSync(STATE, { recursive: true, force: true });
   execFileSync("pnpm", ["build"], { cwd: root, env, stdio: ["ignore", "ignore", "inherit"] });
   prepareDatabase(env);
@@ -71,6 +71,10 @@ export async function startPlatform(): Promise<Platform> {
     await waitFor(`${INGEST}/health`);
     const dashboard = start("dashboard");
     await waitFor(DASHBOARD);
+    if (sampleSite) {
+      apps.push(startApp("sample-site", "dev", env));
+      await waitFor(SAMPLE);
+    }
     return { pids: { ingest, dashboard }, stop, token: access.token };
   } catch (error) {
     await stop();

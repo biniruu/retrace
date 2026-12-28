@@ -48,9 +48,11 @@ A pull request **needs the owner's review** if it touches any of these, or if th
 | `pnpm dev` | Both Workers, the sample site and a sign-in proxy on port 3000; `dev` in `.claude/launch.json` |
 | `pnpm typecheck` | Safe to run alongside the tests |
 | `pnpm test` | Builds and runs both Workers locally |
+| `pnpm test:unit` | Shared rules and tracker logic, with no servers; safe to run alongside anything |
+| `pnpm test:e2e` | Browser tests (Playwright, Chromium) against both built Workers and the sample site |
 | `pnpm measure` | Local CPU only; local figures hid the server-rendering problem, so confirm on Cloudflare |
 
-`test` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` also uses 3000 and 3004). Never run any two of the three together, or `test` or `measure` during a deploy build.
+`test`, `test:e2e` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` and `test:e2e` also use 3004, and `test` uses 3000). Never run any two of the four together, or any but `dev` during a deploy build.
 
 Local addresses while `pnpm dev` runs:
 
@@ -62,7 +64,7 @@ Local addresses while `pnpm dev` runs:
 | `127.0.0.1:3003` | Stand-in Cloudflare Access key endpoint |
 | `localhost:3004` | Sample site (`apps/sample-site`), a made-up page to visit |
 
-Run typecheck and tests before calling a change done.
+Run typecheck and all three test commands before calling a change done.
 
 ## Conventions
 
