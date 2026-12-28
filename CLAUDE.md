@@ -73,7 +73,6 @@ Run typecheck and all three test commands before calling a change done.
 - `cf` D1 commands take the database ID, not its name.
 - Only `apps/dashboard/lib/storage.ts` touches Cloudflare bindings in the dashboard, so moving off vinext stays cheap.
 - Names shared by both Workers live in `config/resources.ts`.
-- Everything named `probe` (routes, tables, `PROBE_TOKEN`) is milestone 0 scaffolding. Replace it; do not build on it.
 
 ## Ask the owner first
 

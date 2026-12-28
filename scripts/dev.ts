@@ -4,7 +4,6 @@
 // The dashboard has no sign-in bypass. Instead, the proxy on port 3000 adds the
 // same kind of signed token that Cloudflare Access adds in production.
 import type { ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, request } from "node:http";
 import { connect } from "node:net";
 import { pipeline } from "node:stream";
@@ -23,7 +22,7 @@ const isLocal = (req: IncomingMessage) =>
 
 await assertPortsFree([PORT, dashboardPort, Number(new URL(INGEST).port), 3003, Number(new URL(SAMPLE).port)]);
 
-const env = localEnv(randomBytes(24).toString("hex"));
+const env = localEnv();
 prepareDatabase(env);
 const access = await startAccess();
 

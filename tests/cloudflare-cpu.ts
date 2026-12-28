@@ -49,7 +49,7 @@ for (let batch = page(); batch.length > 0; ) {
   for (const { $workers: w, $metadata } of batch) {
     if (w?.cpuTimeMs === undefined || seen.has($metadata.id)) continue;
     seen.add($metadata.id);
-    const path = (w.event?.path ?? "(cron)").replace(/(chunk)\/.*/, "$1/*");
+    const path = (w.event?.path ?? "(cron)").replace(/\/[0-9a-f]{32}(?=\/|$)/g, "/:id").replace(/\/\d+$/, "/:seq");
     const key = `${w.event?.request?.method ?? ""} ${path} ${w.event?.response?.status ?? ""}`.trim();
     groups.set(key, [...(groups.get(key) ?? []), w.cpuTimeMs]);
     outcomes[w.outcome ?? "unknown"] = (outcomes[w.outcome ?? "unknown"] ?? 0) + 1;

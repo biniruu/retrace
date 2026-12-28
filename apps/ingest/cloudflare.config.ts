@@ -13,8 +13,6 @@ export default defineConfig({
     env: {
       DB: bindings.d1(database),
       REPLAYS: bindings.r2(replayBucket),
-      // Milestone 0 only: keeps strangers from writing through the probes.
-      PROBE_TOKEN: bindings.secret(),
     },
   }),
 });

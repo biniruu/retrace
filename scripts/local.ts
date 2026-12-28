@@ -22,12 +22,11 @@ const AUDIENCE = "local-test-audience";
 type App = "ingest" | "dashboard" | "sample-site";
 
 /** Settings for local Workers. They replace any deploy settings in the shell. */
-export const localEnv = (probeToken: string) => ({
+export const localEnv = () => ({
   ...process.env,
   RETRACE_D1_ID: D1_ID,
   RETRACE_ACCESS_ISSUER: ISSUER,
   RETRACE_ACCESS_AUDIENCE: AUDIENCE,
-  PROBE_TOKEN: probeToken,
 });
 
 /** Run a `cf d1` command on the local database. Only while no Worker has it open. */
