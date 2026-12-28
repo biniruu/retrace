@@ -22,8 +22,8 @@ CREATE TABLE clicks (
 CREATE INDEX clicks_site_path ON clicks (site_id, path, ts);
 CREATE INDEX clicks_session ON clicks (session_id);
 
--- One row per page view. `cells` is a JSON array of cell, count, cell, count and
--- so on; `samples` is the sum of the counts, so that an older grid that arrives
+-- One row per page view. `cells` is a JSON object of counts by cell;
+-- `samples` is the sum of the counts, so that an older grid that arrives
 -- late does not replace a newer one.
 CREATE TABLE move_grids (
   pageview_id TEXT PRIMARY KEY,

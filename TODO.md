@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 4.9
+**Next task: S10** (the owner's), then 5.1
 
 ## How to use this list
 
@@ -227,7 +227,7 @@ Can be done at any point.
   - Check: results match 4.1, and a click event shows the note about having no earlier data.
 - [x] **4.8 "Watch drop-offs"** opens the matching recordings. (§8)
   - Check: the list holds exactly the sessions that stopped at that step.
-- [ ] **4.9 Speed and database use** at 12 months of data. (§3, §11)
+- [x] **4.9 Speed and database use** at 12 months of data. (§3, §11)
   - Check: on seeded data at the expected traffic, a 30-day range answers in under 500 ms. Record rows read per page load and confirm normal use stays well under 5 million a day; if not, add daily totals.
 
 ---

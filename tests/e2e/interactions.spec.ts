@@ -92,7 +92,7 @@ test("movement is counted in a grid, and depth in percent", async ({ visitor }) 
   await afterLeaving(page, () => expect(grid()?.samples).toBe(4));
   expect(grid()).toEqual({
     // Row 52 is 1,045 px down the page.
-    cells: JSON.stringify([2 * 50 + 5, 2, 49, 1, 52 * 50 + 5, 1]), samples: 4, max_scroll_pct: Math.round((1600 / height) * 100),
+    cells: JSON.stringify({ [2 * 50 + 5]: 2, 49: 1, [52 * 50 + 5]: 1 }), samples: 4, max_scroll_pct: Math.round((1600 / height) * 100),
   });
 });
 
@@ -113,9 +113,9 @@ test("a movement grid stops at 2,000 cells", async ({ visitor }) => {
     // One of the first cells can still grow.
     move(5, 5);
   });
-  const cells = () => JSON.parse(String(query("SELECT cells FROM move_grids m JOIN pageviews p ON p.id = m.pageview_id WHERE p.session_id = ?", sessionId)[0]?.cells ?? "[]"));
-  await afterLeaving(page, () => expect(cells()).toHaveLength(4000));
-  expect(cells().slice(0, 4)).toEqual([0, 2, 1, 1]);
+  const cells = () => JSON.parse(String(query("SELECT cells FROM move_grids m JOIN pageviews p ON p.id = m.pageview_id WHERE p.session_id = ?", sessionId)[0]?.cells ?? "{}"));
+  await afterLeaving(page, () => expect(Object.keys(cells())).toHaveLength(2000));
+  expect([cells()[0], cells()[1]]).toEqual([2, 1]);
   expect(cells().at(-2)).toBe(1999);
 });
 
