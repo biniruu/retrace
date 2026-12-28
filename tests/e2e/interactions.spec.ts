@@ -116,7 +116,7 @@ test("a movement grid stops at 2,000 cells", async ({ visitor }) => {
   const cells = () => JSON.parse(String(query("SELECT cells FROM move_grids m JOIN pageviews p ON p.id = m.pageview_id WHERE p.session_id = ?", sessionId)[0]?.cells ?? "{}"));
   await afterLeaving(page, () => expect(Object.keys(cells())).toHaveLength(2000));
   expect([cells()[0], cells()[1]]).toEqual([2, 1]);
-  expect(cells().at(-2)).toBe(1999);
+  expect(Object.keys(cells()).at(-1)).toBe("1999");
 });
 
 test("custom events and click events are stored, and those outside the limits are not", async ({ visitor }) => {
