@@ -216,6 +216,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 | `recordCanvas`, `recordCrossOriginIframes`, `collectFonts` | `false` |
 | `sampling` | Mouse movement every 50 ms, scroll every 150 ms, last input value only |
 
+- The first snapshot waits until the browser is idle, for a second at most, because it reads the whole page at once.
 - Every address inside rrweb events is scrubbed before buffering, using the URL rules in section 5. That includes addresses of images, fonts and style sheets, because they can carry the page's own address. An image that needs its query string is therefore missing or full size in a replay.
 - The same step masks a field's original value, which rrweb keeps if the visitor has emptied the field.
 - Recording pauses after 5 minutes without activity and resumes with a new full snapshot.
@@ -250,7 +251,7 @@ Thresholds live in `packages/shared` so they can be tuned.
 
 ### Size budget
 
-Core script: 10 KB gzipped at most, enforced in CI. The recorder loads separately and must not delay page rendering. Its size is recorded in milestone 1, and CI then fails on growth above 10%.
+Core script: 10 KB gzipped at most, enforced in CI; it is 5.3 KB. The recorder loads separately and must not delay page rendering. It is 23.9 KB gzipped, and CI fails on growth above 10%.
 
 ## 5. Consent and privacy
 

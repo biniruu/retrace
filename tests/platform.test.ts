@@ -6,6 +6,7 @@ import { DASHBOARD, INGEST, makeRows, newId, postDeclaring, postProbe, postProbe
 import { api, platform } from "./workers/platform.ts";
 // In this order, because the first one expects an empty database.
 import "./workers/schema.ts";
+import "./workers/size.ts";
 import "./workers/config.ts";
 import "./workers/events.ts";
 import "./workers/replay.ts";

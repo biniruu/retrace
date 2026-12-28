@@ -15,7 +15,7 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm typecheck` | Type-check both Workers, the scripts and the tests |
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
-| `pnpm test:e2e` | Build both Workers, then visit the sample site in a real browser. Once: `pnpm exec playwright install chromium` |
+| `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium` |
 | `pnpm site` | Add or edit a tracked site; without arguments it lists its options. Uses the local database unless given `--deployed` |
 | `pnpm test:privacy` | Only the browser tests for privacy and consent. A release must not go out while any of them fails |
 | `pnpm measure` | Same setup, then measure CPU per request |

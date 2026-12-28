@@ -145,7 +145,12 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     if (document.visibilityState === "hidden") flushNow();
   }), { signal });
   window.addEventListener("pagehide", safely(flushNow), { signal });
-  if (Date.now() - sessionStartedAt < RECORDING_MAX_MS) beginRecording();
+  // The first snapshot reads the whole page, so it waits until the browser has
+  // nothing better to do. Safari cannot say when that is.
+  const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
+  if (Date.now() - sessionStartedAt < RECORDING_MAX_MS) {
+    whenIdle(safely(() => { if (!isStopped() && !endRecording) beginRecording(); }), { timeout: 1000 });
+  }
 
   return { stop };
 }

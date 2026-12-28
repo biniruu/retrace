@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.25
+**Next task: S10** (the owner's), then 1.28
 
 ## How to use this list
 
@@ -124,11 +124,11 @@ Can be done at any point.
   - Check: a Worker test with old and new rows leaves only the new ones and no orphans.
 - [ ] **1.24 [owner] 30-day replay expiry:** add the R2 lifecycle rule for `replays/`. Needs approval because it deletes deployed files. (§5)
   - Check: reading the rule back from Cloudflare shows the `replays/` prefix and 30 days.
-- [ ] **1.25 Three browsers:** run the end-to-end tests in Chromium, Firefox and WebKit. (§11)
+- [x] **1.25 Three browsers:** run the end-to-end tests in Chromium, Firefox and WebKit. (§11)
   - Check: `pnpm test:e2e` passes in all three.
-- [ ] **1.26 Size limits and automatic checks:** core at most 10 KB gzipped; record the recorder's size and fail on growth over 10%. (§4)
+- [x] **1.26 Size limits and automatic checks:** core at most 10 KB gzipped; record the recorder's size and fail on growth over 10%. (§4)
   - Check: the check passes, then fails when the limit is temporarily set to 1 KB.
-- [ ] **1.27 No harm to the host page.** (§11)
+- [x] **1.27 No harm to the host page.** (§11)
   - Check: a browser test on the sample page measures no added layout shift and no main-thread task over 50 ms from the core script.
 - [ ] **1.28 Remove the milestone 0 probes:** routes, tables, `/ssr`, `PROBE_TOKEN` and their tests. Point the measuring scripts at the real routes. Dropping the deployed tables needs approval.
   - Check: searching `apps`, `config` and `tests` for `probe` finds nothing, and all tests pass.
