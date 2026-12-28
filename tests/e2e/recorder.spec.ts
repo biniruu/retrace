@@ -1,22 +1,15 @@
 import type { Page } from "@playwright/test";
-import { gunzipSync } from "node:zlib";
 import { SAMPLE } from "../../scripts/local.ts";
-import { query, storedFiles } from "../harness.ts";
-import { expect, test, visit } from "./visit.ts";
+import { query } from "../harness.ts";
+import { chunksOf, expect, test, visit } from "./visit.ts";
 
 const FULL_SNAPSHOT = 2;
-
-/** All chunks of a session as text, in order. */
-const chunksOf = (sessionId: string) =>
-  storedFiles(`replays/sample/${sessionId}/`).map(({ key, body }) => ({
-    key, text: (key.endsWith(".gz") ? gunzipSync(body) : body).toString(),
-  }));
 
 /** Wait until something in the page is in a stored chunk, letting 10 seconds pass at a time. */
 async function recorded(page: Page, sessionId: string, text: string) {
   await expect(async () => {
     await page.clock.runFor(10_000);
-    expect(chunksOf(sessionId).map((chunk) => chunk.text).join("\n")).toContain(text);
+    expect(JSON.stringify(chunksOf(sessionId))).toContain(text);
   }).toPass();
 }
 
