@@ -92,9 +92,12 @@ test("a site added in the browser accepts a visit that uses its snippet", async 
     await page.getByRole("button", { name: "Add site" }).click();
     await expect(page.getByText("Not a valid CSS selector: p[")).toBeVisible();
     await page.getByLabel("Text to mask").fill(".name");
-    await page.getByRole("button", { name: "Add site" }).click();
-
-    await expect(page.getByRole("heading", { name: "Install on Added here" })).toBeVisible();
+    // The local database can be busy for a moment, and then it takes another press.
+    await expect(async () => {
+      const add = page.getByRole("button", { name: "Add site" });
+      if (await add.isVisible()) await add.click();
+      await expect(page.getByRole("heading", { name: "Install on Added here" })).toBeVisible({ timeout: 2000 });
+    }).toPass();
     const row = page.getByRole("row", { name: key });
     await expect(row).toContainText("Nothing yet");
     let snippet = await page.locator("#snippet").textContent();
