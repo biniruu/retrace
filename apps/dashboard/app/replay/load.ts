@@ -1,5 +1,5 @@
 import type { Chunk } from "../../lib/sessions";
-import { getJson } from "../use-api";
+import { getJson } from "../ui/use-api";
 
 export type ReplayEvent = { type: number; timestamp: number; data: unknown };
 

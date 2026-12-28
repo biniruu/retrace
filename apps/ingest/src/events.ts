@@ -1,11 +1,10 @@
 import { env } from "cloudflare:workers";
 import {
-  browserOf, cleanPath, deviceOf, type EventBatch, isBot, MAX_EVENTS_BYTES, parseBatch, systemOf, type TrackerEvent,
+  browserOf, cleanPath, DAY_MS, dayIn, deviceOf, type EventBatch, isBot, MAX_EVENTS_BYTES, parseBatch, systemOf, type TrackerEvent,
 } from "@retrace/shared";
 import { bodySize, reply } from "./http.ts";
 import { findSite, type Site } from "./sites.ts";
 
-const DAY_MS = 86_400_000;
 
 // Every statement below gives the same result when a batch arrives twice, late
 // or out of order: rows are inserted once, totals only grow, and the session's
@@ -83,8 +82,7 @@ function statements(batch: EventBatch, site: Site, request: Request): D1Prepared
   // A wrong clock on the visitor's device must not create rows that never expire.
   const plausible = (ms: number) => (Math.abs(now - ms) <= DAY_MS ? ms : now);
   // Swedish dates are written YYYY-MM-DD.
-  const days = new Intl.DateTimeFormat("sv-SE", { timeZone: site.timezone });
-  const localDay = (ms: number) => days.format(ms);
+  const localDay = (ms: number) => dayIn(site.timezone, ms);
   // The tracker has done this already. Whatever sent this may not be the tracker.
   const clean = (path: string) => cleanPath(`https://site.invalid${path}`, site.allowedParams);
 

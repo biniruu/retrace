@@ -1,10 +1,6 @@
-import { Recordings } from "./recordings";
+import { RecordingsPage } from "./recordings/recordings";
 
+// Until there is an overview (task 4.3).
 export default function Page() {
-  return (
-    <main>
-      <h1>Recordings</h1>
-      <Recordings />
-    </main>
-  );
+  return <RecordingsPage />;
 }

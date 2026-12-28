@@ -67,6 +67,7 @@ set -a; . ./.env.deploy; set +a
 | Variable | Value |
 |---|---|
 | `RETRACE_D1_ID` | ID of the real D1 database |
+| `RETRACE_INGEST_ORIGIN` | Address of the ingest Worker, such as `https://retrace-ingest.<name>.workers.dev`, for the install snippet |
 | `RETRACE_ACCESS_ISSUER` | `https://<team>.cloudflareaccess.com` |
 | `RETRACE_ACCESS_AUDIENCE` | Audience tag of the Access application |
 

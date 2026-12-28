@@ -353,7 +353,7 @@ Device type by viewport width: mobile below 768 px, tablet 768 to 1023 px, deskt
 
 ## 8. Dashboard
 
-Every page has a site switcher and a date range (today, 7 days, 30 days, 90 days, 12 months, custom). Filters are kept in the URL.
+Every page has a site switcher and a date range (today, 7 days, 30 days, 90 days, 12 months, custom). The Sites page and the player leave the dates out, because they change nothing there. Everything chosen is kept in the URL.
 
 ### Sites
 
@@ -420,8 +420,8 @@ Routes under `/api`: `sites`, `sessions`, `sessions/:id`, `sessions/:id/chunks/:
 
 - Cloudflare Access covers the whole dashboard host. The API also verifies the Access token's signature, audience and expiry, so a routing mistake does not expose data.
 - Alternative addresses for the dashboard Worker, such as `workers.dev` and preview URLs, are disabled or covered by Access.
-- Changes require a same-origin request.
-- Everything collected is untrusted. Replays and heatmap backgrounds render in iframes without script permission, and the dashboard has a strict Content Security Policy.
+- Changes require a same-origin request, which the API reads from the `Sec-Fetch-Site` header.
+- Everything collected is untrusted. Replays and heatmap backgrounds render in iframes without script permission, and the dashboard has a strict Content Security Policy: only its own scripts run, with a hash for each one written into a page. Styles, images and fonts may come from any HTTPS address, because the frame of a replay inherits the policy.
 - SQL always uses bound parameters.
 - Secrets are stored as Worker secrets, never in the repo.
 

@@ -4,7 +4,7 @@ import { database, replayBucket } from "../../config/resources.ts";
 export default defineConfig({
   worker: defineWorker({
     name: "retrace-dashboard",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-28",
     assets: {
       htmlHandling: "none",
@@ -17,6 +17,8 @@ export default defineConfig({
       DB: bindings.d1(database),
       REPLAYS: bindings.r2(replayBucket),
       ASSETS: bindings.assets(),
+      // Shown in the install snippet.
+      INGEST_ORIGIN: bindings.text(process.env.RETRACE_INGEST_ORIGIN ?? ""),
       // Cloudflare Access. While either is empty, the API refuses every request.
       ACCESS_ISSUER: bindings.text(process.env.RETRACE_ACCESS_ISSUER ?? ""),
       ACCESS_AUDIENCE: bindings.text(process.env.RETRACE_ACCESS_AUDIENCE ?? ""),

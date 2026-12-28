@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 2.1
+**Next task: S10** (the owner's), then 2.5
 
 ## How to use this list
 
@@ -153,13 +153,13 @@ Can be done at any point.
 
 **Done when** a multi-page visit plays from start to finish with correct markers.
 
-- [ ] **2.1 Dashboard frame:** site switcher, date range and filters kept in the URL. (§8)
+- [x] **2.1 Dashboard frame:** site switcher, date range and filters kept in the URL. (§8)
   - Check: a browser test sets each control, reloads, and sees the same state.
-- [ ] **2.2 API protections:** same-origin rule for changes, input validation, strict Content Security Policy. (§8, §9)
+- [x] **2.2 API protections:** same-origin rule for changes, input validation, strict Content Security Policy. (§8, §9)
   - Check: a test calls every route without a token (401), with bad input (400) and with a cross-site change (403). The browser reports no policy violations.
-- [ ] **2.3 Sites page:** add, edit and archive; consent, banner, masking, parameters and time zone; install snippet; last data received. (§8)
+- [x] **2.3 Sites page:** add, edit and archive; consent, banner, masking, parameters and time zone; install snippet; last data received. (§8)
   - Check: a site added in the browser accepts a visit using its copied snippet. The §5 consent warning is beside the mode setting.
-- [ ] **2.4 Usage panel:** replay storage, database size and today's intake against the free limits. (§8)
+- [x] **2.4 Usage panel:** replay storage, database size and today's intake against the free limits. (§8)
   - Check: figures match seeded totals.
 - [ ] **2.5 Frustration signals:** rage clicks, dead clicks and quick backs, with thresholds in `packages/shared`. (§4)
   - Check: unit tests sit just inside and outside each threshold, and one scripted visit triggers each signal once.

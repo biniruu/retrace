@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { execute, newId, postChunk, query } from "../harness.ts";
-import { getApi, newSession } from "./platform.ts";
+import { getApi, newSession, recent } from "./platform.ts";
 
 test("the dashboard lists sessions, newest first, and only recent ones", async () => {
   const older = await newSession();
@@ -14,7 +14,7 @@ test("the dashboard lists sessions, newest first, and only recent ones", async (
   execute("UPDATE sessions SET started_at = started_at + 60000 WHERE id = ?", newer.id);
   await postChunk(`${newer.id}/${newer.pageview}/0?enc=json`, "[]");
 
-  const res = await getApi("/api/sessions");
+  const res = await getApi(`/api/sessions?${recent()}`);
   assert.equal(res.headers.get("cache-control"), "private, no-store");
   const { sessions } = (await res.json()) as { sessions: { id: string; startedAt: number }[] };
   const ids = sessions.map((session) => session.id);
@@ -22,7 +22,7 @@ test("the dashboard lists sessions, newest first, and only recent ones", async (
   assert.ok(ids.includes(older.id) && !ids.includes(expired.id));
   const [{ started_at: startedAt }] = query("SELECT started_at FROM sessions WHERE id = ?", newer.id);
   assert.deepEqual(sessions[0], {
-    id: newer.id, site: "Fern & Field", startedAt, entryPath: "/", pageviews: 1, chunks: 1,
+    id: newer.id, startedAt, entryPath: "/", pageviews: 1, chunks: 1,
   });
 });
 

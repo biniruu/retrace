@@ -10,6 +10,8 @@ Start Retrace with `pnpm dev`. Then, in a second terminal, add the site. `--orig
 pnpm site add --key my-page --name "My page" --origin http://localhost:8080 --timezone Europe/London --consent split
 ```
 
+The "Sites" page of the dashboard does the same with a form, and shows the script tag of step 2 to copy.
+
 Visits are grouped by day in this time zone. `pnpm site` on its own lists every option.
 
 **Choose the consent mode with care.** It decides what happens before a visitor answers the banner:
