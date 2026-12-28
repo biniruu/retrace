@@ -53,12 +53,13 @@ export async function changePage<Value>(page: Page, change: (value: Value) => vo
 /** Open a page of the sample site and wait until its page view is accepted. Returns the session ID. */
 export async function visit(page: Page, path = "/"): Promise<string> {
   // Only once the page before this one has gone, because it may still be sending.
-  // The local database can be busy for a moment. The tracker then tries again.
-  const accepted = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame())
-    .then(() => page.waitForResponse((res) => res.url().endsWith("/v1/events") && res.status() === 204));
+  const nextBatch = () => page.waitForRequest((req) => req.url().endsWith("/v1/events"));
+  const first = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()).then(nextBatch);
   await page.goto(`${SAMPLE}${path}`);
-  const response = await accepted;
-  return response.request().postDataJSON().session.id;
+  let request = await first;
+  // The local database can be busy for a moment. The tracker then tries again.
+  while ((await request.response())?.status() !== 204) request = await nextBatch();
+  return request.postDataJSON().session.id;
 }
 
 export const pageviewsOf = (sessionId: string) =>
