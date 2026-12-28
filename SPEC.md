@@ -292,7 +292,7 @@ Plain text, Accept and Decline buttons of equal prominence, and a link to the si
 |---|---|
 | `GET /r.js`, `GET /recorder-[hash].js` | Tracker files |
 | `GET /v1/config/:siteKey` | Public site config, cached for 5 minutes |
-| `POST /v1/events` | Session, page view, click, movement and custom event batch; 64 KB limit |
+| `POST /v1/events` | Session, page view, click, movement and custom event batch; 64 KB and 30 events at most |
 | `POST /v1/replay/:siteKey/:sessionId/:pageviewId/:seq` | One replay chunk; 5 MB limit; `?enc=gz` or `?enc=json` |
 | `POST /v1/forget` | Delete the current session after opt-out |
 
@@ -315,7 +315,7 @@ R2 key: `replays/{siteId}/{sessionId}/{pageviewId}/{seq}.{json|gz}`, with `seq` 
 
 ### Retries
 
-Clients generate all row IDs and the server ignores duplicates. Page view totals are sent as running totals and stored with `MAX`. Session totals are recalculated from page views, never incremented. A retried chunk overwrites the same R2 object.
+Every event batch repeats its session's ID, start time and entry page, so a lost first batch loses no later data. Clients generate all row IDs and the server ignores duplicates. Page view totals are sent as running totals and stored with `MAX`. Session totals are recalculated from page views, never incremented. A retried chunk overwrites the same R2 object.
 
 ## 7. Data model (D1)
 

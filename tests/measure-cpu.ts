@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { DASHBOARD, INGEST, makeRows, postEvents, postProbe, startPlatform } from "./harness.ts";
+import { DASHBOARD, INGEST, makeRows, postProbeEvents, postProbe, startPlatform } from "./harness.ts";
 
 // Local upper bounds for Worker CPU per request. Neither is Cloudflare's billed
 // figure, but both sit above the Worker's own CPU time on this machine:
@@ -29,7 +29,7 @@ function workerdCpuMs(group: number): number {
 const platform = await startPlatform();
 try {
   for (let i = 0; i < YEAR_OF_ROWS; i += 400) {
-    const res = await postEvents(makeRows(400, (n) => (i + n) % 365));
+    const res = await postProbeEvents(makeRows(400, (n) => (i + n) % 365));
     if (res.status !== 204) throw new Error(`seeding failed: ${res.status}`);
   }
   const headers = { "cf-access-jwt-assertion": await platform.token({ expires: "1h" }) };
@@ -37,7 +37,7 @@ try {
   
   const scenarios: ["ingest" | "dashboard", string, (i: number) => Promise<Response>][] = [
     ["ingest", "health (overhead only)", () => fetch(`${INGEST}/health`)],
-    ["ingest", "events, 30 rows", () => postEvents(makeRows(30, () => 200))],
+    ["ingest", "events, 30 rows", () => postProbeEvents(makeRows(30, () => 200))],
     ["ingest", "replay chunk, 200 KB", (i) => postProbe(`chunk/measure-${i % 20}`, chunk)],
     ["dashboard", "static shell", () => fetch(DASHBOARD)],
     ["dashboard", "API refused, no token", () => fetch(`${DASHBOARD}/api/probe`)],

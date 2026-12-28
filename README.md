@@ -26,9 +26,10 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 
 | Path | Contents |
 |---|---|
-| `apps/ingest` | Plain Worker: probe endpoints and the daily cron |
+| `apps/ingest` | Plain Worker: `/v1/events`, probe endpoints and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: static shell and read API |
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
+| `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
 | `scripts` | `pnpm dev`, and the local setup it shares with the tests, which adds the sample site to the local database |

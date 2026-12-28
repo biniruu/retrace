@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { DASHBOARD, INGEST, makeRows, type Platform, postDeclaring, postEvents, postProbe, query, startPlatform } from "./harness.ts";
+import {
+  DASHBOARD, INGEST, makeBatch, makeRows, newId, OTHER_SITE, type Platform, postBatch, postDeclaring,
+  postProbe, postProbeEvents, query, startPlatform,
+} from "./harness.ts";
 
 let platform: Platform;
 before(async () => { platform = await startPlatform(); });
@@ -19,7 +22,7 @@ const totalViews = async () => {
 };
 
 test("the migrations build an empty database, and the sample site is in it", () => {
-  assert.deepEqual(query("SELECT * FROM sites"), [{
+  assert.deepEqual(query("SELECT * FROM sites WHERE id = 'sample'"), [{
     id: "sample",
     name: "Fern & Field",
     public_key: "sample-site",
@@ -65,8 +68,8 @@ test("the API accepts only a valid Access token", async () => {
 
 test("rows written by ingest are read by the dashboard, once each", async () => {
   const rows = makeRows(50);
-  assert.equal((await postEvents(rows)).status, 204);
-  assert.equal((await postEvents(rows)).status, 204);
+  assert.equal((await postProbeEvents(rows)).status, 204);
+  assert.equal((await postProbeEvents(rows)).status, 204);
   assert.equal(await totalViews(), 50);
 });
 
@@ -78,11 +81,11 @@ test("ingest probes need the token", async () => {
 });
 
 test("ingest rejects bad event batches", async () => {
-  assert.equal((await postEvents([{ id: "x" }])).status, 400);
-  assert.equal((await postEvents([])).status, 400);
+  assert.equal((await postProbeEvents([{ id: "x" }])).status, 400);
+  assert.equal((await postProbeEvents([])).status, 400);
   const broken = await postProbe("events", "{");
   assert.equal(broken.status, 400);
-  assert.equal(await postDeclaring("events", 70_000), 413);
+  assert.equal(await postDeclaring("/probe/events", 70_000), 413);
 });
 
 test("a compressed chunk comes back byte for byte", async () => {
@@ -96,13 +99,13 @@ test("a compressed chunk comes back byte for byte", async () => {
 });
 
 test("ingest refuses an oversized chunk", async () => {
-  assert.equal(await postDeclaring("chunk/too-big", 5 * 1024 * 1024 + 1), 413);
+  assert.equal(await postDeclaring("/probe/chunk/too-big", 5 * 1024 * 1024 + 1), 413);
   assert.equal((await api("/api/object?key=too-big", await platform.token())).status, 404);
 });
 
 test("the cron deletes only rows past retention", async () => {
   const before = await totalViews();
-  assert.equal((await postEvents(makeRows(7, () => 400))).status, 204);
+  assert.equal((await postProbeEvents(makeRows(7, () => 400))).status, 204);
   const run = await fetch(`${INGEST}/cdn-cgi/local/scheduled`);
   assert.equal(run.status, 200, await run.text());
 
@@ -110,4 +113,108 @@ test("the cron deletes only rows past retention", async () => {
   const { lastCron } = (await res.json()) as { lastCron: { deleted: number } | null };
   assert.equal(lastCron?.deleted, 7);
   assert.equal(await totalViews(), before);
+});
+
+/** Every stored visit and page view, to show that a refused request adds none. */
+const storedVisits = () => [
+  ...query("SELECT id FROM sessions ORDER BY id"), ...query("SELECT id FROM pageviews ORDER BY id"),
+];
+
+test("a session and its page views are stored once, however often they are sent", async () => {
+  const batch = makeBatch("/ferns");
+  const second = {
+    ...batch.events[0], id: newId(), path: "/moss", isEntry: false, startedAt: batch.session.startedAt + 5,
+  };
+  assert.equal((await postBatch(batch)).status, 204);
+  assert.equal((await postBatch(batch)).status, 204);
+  assert.equal((await postBatch({ ...batch, events: [second] })).status, 204);
+
+  const { id, startedAt } = batch.session;
+  const today = new Date(startedAt).toLocaleDateString("sv-SE", { timeZone: "Europe/London" });
+  assert.deepEqual(
+    query(`SELECT site_id, started_at, last_seen_at, local_day, entry_path, exit_path, pageview_count
+           FROM sessions WHERE id = ?`, id),
+    [{
+      site_id: "sample", started_at: startedAt, last_seen_at: startedAt + 5, local_day: today,
+      entry_path: "/ferns", exit_path: "/moss", pageview_count: 2,
+    }],
+  );
+  assert.deepEqual(
+    query(`SELECT id, site_id, path, started_at, local_day, is_entry
+           FROM pageviews WHERE session_id = ? ORDER BY started_at`, id),
+    [
+      { id: batch.events[0].id, site_id: "sample", path: "/ferns", started_at: startedAt, local_day: today, is_entry: 1 },
+      { id: second.id, site_id: "sample", path: "/moss", started_at: startedAt + 5, local_day: today, is_entry: 0 },
+    ],
+  );
+});
+
+test("the tracker can read the status of its request", async () => {
+  for (const [batch, status] of [[makeBatch(), 204], ["{", 400]] as const) {
+    const res = await postBatch(batch);
+    assert.equal(res.status, status);
+    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+  }
+});
+
+test("a refused batch stores nothing", async () => {
+  const good = makeBatch();
+  const [event] = good.events;
+  const withSession = (change: object) => ({ ...good, session: { ...good.session, ...change } });
+  const withEvent = (change: object) => ({ ...good, events: [{ ...event, ...change }] });
+  const cases: [string, unknown, number][] = [
+    ["not JSON", "{", 400],
+    ["not an object", "[]", 400],
+    ["no session", { ...good, session: undefined }, 400],
+    ["no events", { ...good, events: [] }, 400],
+    ["too many events", { ...good, events: Array.from({ length: 31 }, () => ({ ...event, id: newId() })) }, 400],
+    ["short session ID", withSession({ id: "abc" }), 400],
+    ["upper-case session ID", withSession({ id: newId().toUpperCase().replace(/^./, "A") }), 400],
+    ["bad page view ID", withEvent({ id: `${newId()}0` }), 400],
+    ["unknown event type", withEvent({ type: "other" }), 400],
+    ["one bad event among good ones", { ...good, events: [event, { ...event, id: 1 }] }, 400],
+    ["path with a query string", withEvent({ path: "/?email=x@example.test" }), 400],
+    ["path with a fragment", withSession({ entryPath: "/#top" }), 400],
+    ["time that is not a number", withEvent({ startedAt: "now" }), 400],
+    ["unknown site", { ...good, site: "someone-else" }, 404],
+  ];
+  const before = storedVisits();
+  for (const [name, body, status] of cases) {
+    assert.equal((await postBatch(body)).status, status, name);
+  }
+  for (const origin of ["https://evil.example", "http://localhost:3004.evil.example", "null", ""]) {
+    assert.equal((await postBatch(good, origin)).status, 403, `origin "${origin}"`);
+  }
+  assert.equal(await postDeclaring("/v1/events", 64 * 1024 + 1), 413);
+  assert.deepEqual(storedVisits(), before);
+});
+
+test("a site cannot add to another site's session", async () => {
+  const batch = makeBatch();
+  assert.equal((await postBatch(batch)).status, 204);
+  const forged = { ...makeBatch("/forged"), site: OTHER_SITE.key, session: batch.session };
+  const before = storedVisits();
+  await postBatch(forged, OTHER_SITE.origin);
+  assert.deepEqual(storedVisits(), before);
+  assert.deepEqual(
+    query("SELECT site_id, exit_path FROM sessions WHERE id = ?", batch.session.id),
+    [{ site_id: "sample", exit_path: "/" }],
+  );
+});
+
+test("unknown fields are dropped, and a wrong clock is corrected", async () => {
+  const batch = makeBatch();
+  const res = await postBatch({
+    ...batch,
+    session: { ...batch.session, startedAt: 1, note: "secret" },
+    events: [{ ...batch.events[0], startedAt: 9e15, note: "secret" }],
+  });
+  assert.equal(res.status, 204);
+  const rows = [
+    ...query("SELECT * FROM sessions WHERE id = ?", batch.session.id),
+    ...query("SELECT * FROM pageviews WHERE session_id = ?", batch.session.id),
+  ];
+  assert.equal(rows.length, 2);
+  assert.doesNotMatch(JSON.stringify(rows), /secret/);
+  for (const row of rows) assert.ok(Math.abs(Date.now() - Number(row.started_at)) < 60_000);
 });

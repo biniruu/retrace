@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S4**
+**Next task: S5**
 
 ## How to use this list
 
@@ -29,9 +29,9 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: a request to `localhost:3004` returns 200 and contains the heading.
 - [x] **S3. First real tables.** Add a migration for `sites`, `sessions`, `pageviews` and `usage_daily` with the columns in §7, and seed the sample site locally.
   - Check: a Worker test applies the migrations to an empty database and reads the seeded site back.
-- [ ] **S4. Accept a session and page view.** Add `POST /v1/events` for those two types only. Check the site key, origin, 64 KB limit and ID format. (§6)
+- [x] **S4. Accept a session and page view.** Add `POST /v1/events` for those two types only. Check the site key, origin, 64 KB limit and ID format. (§6)
   - Check: Worker tests show a valid batch stored, the same batch sent twice stored once, and a wrong origin, bad ID and oversized body refused with nothing stored.
-- [ ] **S5. Tracker core.** Create `packages/tracker` and `packages/shared`, and serve the script at `GET /r.js`. It creates session and page view IDs and sends the first event batch, with query strings and fragments removed. (§4, §5)
+- [ ] **S5. Tracker core.** Create `packages/tracker`, and serve the script at `GET /r.js`. It creates session and page view IDs and sends the first event batch, with query strings and fragments removed. (§4, §5)
   - Check: unit tests cover address scrubbing. Loading the sample page with `?email=x@example.test#top` stores one page view whose path has neither.
 - [ ] **S6. Accept a replay chunk.** Add `POST /v1/replay/...`: write the body to R2 unchanged, count bytes against the 300 MB daily cap and the 20 MB session cap. (§6)
   - Check: Worker tests show a chunk returned byte for byte, 404 for an unknown session, and 413 with nothing stored when either cap is reached.

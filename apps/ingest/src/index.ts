@@ -1,4 +1,6 @@
 import { env } from "cloudflare:workers";
+import { postEvents } from "./events.ts";
+import { bodySize } from "./http.ts";
 
 // Milestone 0 probes. They do the same kind of work as the real endpoints in
 // SPEC.md section 6, so their CPU cost is representative. No visitor data.
@@ -22,12 +24,6 @@ function isProbeRow(value: unknown): value is ProbeRow {
     typeof row.path === "string" && row.path.length <= 512 &&
     Number.isInteger(row.active_ms) && (row.active_ms as number) >= 0
   );
-}
-
-/** Declared body size, or null when it is missing or over the limit. */
-function bodySize(request: Request, max: number): number | null {
-  const size = Number(request.headers.get("content-length") ?? NaN);
-  return Number.isInteger(size) && size > 0 && size <= max ? size : null;
 }
 
 /** Parse, validate and insert a JSON batch, ignoring duplicates. */
@@ -85,6 +81,9 @@ export default {
   async fetch(request) {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/health") return new Response("ok");
+    if (request.method === "POST" && pathname === "/v1/events") return postEvents(request);
+
+    // Everything below is a milestone 0 probe.
     if (!hasProbeToken(request)) return new Response(null, { status: 401 });
     if (request.method === "POST" && pathname === "/probe/events") return probeEvents(request);
 
