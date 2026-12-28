@@ -5,14 +5,19 @@ import { changePage, chunksOf, expect, test, visit } from "./visit.ts";
 // its main thread busy for more than 50 ms at a time.
 test.skip(({ browserName }) => browserName !== "chromium", "Only Chromium reports layout shifts and long frames");
 
-type Measured = { shifts: number[]; scripts: { url: string; ms: number; from: string }[] };
+type Measured = { shifts: { value: number; moved: string[] }[]; scripts: { url: string; ms: number; from: string }[] };
 
 /** Note every layout shift, and every script that takes part in a frame of more than 50 ms. */
 const measure = (page: Page) => page.addInitScript(() => {
   const measured: Measured = { shifts: [], scripts: [] };
   Object.assign(window, { measured });
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) measured.shifts.push((entry as unknown as { value: number }).value);
+    for (const entry of list.getEntries()) {
+      const { value, sources } = entry as unknown as { value: number; sources: { node: Node | null }[] };
+      // Null is inside a shadow root: the tracker's own banner, which lies over the page.
+      if (sources.length > 0 && sources.every(({ node }) => node === null)) continue;
+      measured.shifts.push({ value, moved: sources.map(({ node }) => node?.nodeName ?? "in a shadow root") });
+    }
   }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {

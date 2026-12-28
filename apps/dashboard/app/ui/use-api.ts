@@ -17,11 +17,22 @@ async function checked(res: Response): Promise<Response> {
 export const getJson = async <Data>(path: string, signal?: AbortSignal): Promise<Data> =>
   (await checked(await fetch(path, { signal }))).json();
 
+/** Waits before another try, when the server was at fault. D1 can fail for a moment. */
+const RETRY_MS = [300, 1000];
+
 /** Change something, and return the answer's JSON if it has any. */
 export async function send<Data = null>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<Data> {
-  const res = await checked(await fetch(path, {
+  const run = () => fetch(path, {
     method, ...(body !== undefined && { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
-  }));
+  });
+  let answer = await run();
+  for (const wait of RETRY_MS) {
+    // Adding something twice is not the same as adding it once, unlike the other changes.
+    if (answer.status < 500 || method === "POST") break;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    answer = await run();
+  }
+  const res = await checked(answer);
   return res.status === 204 ? (null as Data) : res.json();
 }
 
