@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S6**
+**Next task: S7**
 
 ## How to use this list
 
@@ -33,7 +33,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: Worker tests show a valid batch stored, the same batch sent twice stored once, and a wrong origin, bad ID and oversized body refused with nothing stored.
 - [x] **S5. Tracker core.** Create `packages/tracker`, and serve the script at `GET /r.js`. It creates session and page view IDs and sends the first event batch, with query strings and fragments removed. (§4, §5)
   - Check: unit tests cover address scrubbing. Loading the sample page with `?email=x@example.test#top` stores one page view whose path has neither.
-- [ ] **S6. Accept a replay chunk.** Add `POST /v1/replay/...`: write the body to R2 unchanged, count bytes against the 300 MB daily cap and the 20 MB session cap. (§6)
+- [x] **S6. Accept a replay chunk.** Add `POST /v1/replay/...`: write the body to R2 unchanged, count bytes against the 300 MB daily cap and the 20 MB session cap. (§6)
   - Check: Worker tests show a chunk returned byte for byte, 404 for an unknown session, and 413 with nothing stored when either cap is reached.
 - [ ] **S7. Recorder.** Load `@rrweb/record` (exact version pinned) separately from the core, with every recorder setting in §4. Scrub addresses inside events, compress, and send every 10 seconds, only after the first event batch is accepted.
   - Check: after typing a known string on the sample page, the decompressed chunks contain a full snapshot but neither the string nor the query string.

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { postEvents } from "./events.ts";
 import { bodySize } from "./http.ts";
+import { postReplay } from "./replay.ts";
 
 // Milestone 0 probes. They do the same kind of work as the real endpoints in
 // SPEC.md section 6, so their CPU cost is representative. No visitor data.
@@ -79,9 +80,11 @@ function hasProbeToken(request: Request): boolean {
 
 export default {
   async fetch(request) {
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     if (request.method === "GET" && pathname === "/health") return new Response("ok");
     if (request.method === "POST" && pathname === "/v1/events") return postEvents(request);
+    if (request.method === "POST" && pathname.startsWith("/v1/replay/")) return postReplay(request, url);
 
     // Everything below is a milestone 0 probe.
     if (!hasProbeToken(request)) return new Response(null, { status: 401 });
