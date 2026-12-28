@@ -20,6 +20,17 @@ The owner has approved these steps for every task, so do them without asking:
 
 1. **Before starting**, create a new branch for the task from an up-to-date `main`, named after it, such as `s2-sample-page`. If `main` lacks finished work from an earlier task, or there are uncommitted changes, ask the owner first.
 2. **When the task is done** (its check, typecheck and tests have passed), commit it and push the branch to `origin`. Look through the changes first: no secrets, `.env*` files or local data.
+3. **Open a pull request.** Merge it without asking only if the `Check` workflow has passed on its latest commit and it needs no review, as defined below. Otherwise, leave it open and ask.
+4. **After a merge**, delete the branch here and on `origin`, once `main` contains all of its work.
+
+A pull request **needs the owner's review** if it touches any of these, or if there is any doubt:
+
+- What is collected, masked, stored or deleted, and consent
+- Sign-in or access checks, secrets, or security headers
+- Database migrations, Cloudflare configuration, usage caps or request logs
+- New or upgraded dependencies, or `.github/workflows`
+- `SPEC.md` decisions, this file, or `.claude/`
+- A task marked **[owner]**, or a check that was skipped or loosened
 
 ## Rules that must not be broken
 
@@ -66,7 +77,7 @@ Run typecheck and tests before calling a change done.
 
 - Deploying, changing the deployed database, or deleting deployed data
 - Connecting a real site, and which consent mode it uses
-- Merging into `main`, pushing to `main` directly, force-pushing, or deleting a branch
+- Merging a pull request that needs review, pushing to `main` directly, force-pushing, or deleting an unmerged branch
 
 ## Working with the live dashboard
 
