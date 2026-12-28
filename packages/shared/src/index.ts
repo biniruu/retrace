@@ -6,6 +6,7 @@ export * from "./check.ts";
 export * from "./dates.ts";
 export * from "./deletion.ts";
 export * from "./events.ts";
+export * from "./paths.ts";
 export * from "./replay.ts";
 export * from "./signals.ts";
 export * from "./sites.ts";

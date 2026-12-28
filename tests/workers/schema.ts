@@ -24,7 +24,7 @@ test("the migrations build an empty database, and the sample site is in it", () 
 
 test("each main query is answered by its index", () => {
   const cases: [string, string][] = [
-    ["SELECT * FROM sessions WHERE site_id = 'a' AND started_at >= 1 ORDER BY started_at DESC LIMIT 50", "sessions_site_started"],
+    ["SELECT * FROM sessions WHERE site_id = 'a' AND started_at > 1 ORDER BY started_at DESC, id DESC LIMIT 51", "sessions_site_started"],
     ["SELECT id FROM sessions WHERE visitor_id = 'a'", "sessions_visitor"],
     ["SELECT path, COUNT(*) FROM pageviews WHERE site_id = 'a' AND local_day BETWEEN 'b' AND 'c' GROUP BY path", "pageviews_site_day"],
     ["SELECT * FROM pageviews WHERE session_id = 'a'", "pageviews_session"],
