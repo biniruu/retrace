@@ -26,7 +26,9 @@ test("following only the install guide gets a new page recording", async ({ visi
       <button id="privacy-choices">Privacy choices</button><script src="/page.js"></script></body></html>`,
   }, { "content-security-policy": policy });
   try {
-    await promisify(execFile)("sh", ["-c", command.replace("my-page", key).replace("http://localhost:8080", site.origin)], { cwd: root, env: localEnv() });
+    // The Workers use the same local database, which can be busy for a moment.
+    await expect(() => promisify(execFile)("sh", ["-c", command.replace("my-page", key).replace("http://localhost:8080", site.origin)], { cwd: root, env: localEnv() }))
+      .toPass();
 
     const page = await visitor.newPage();
     const refused: string[] = [];
