@@ -121,16 +121,16 @@ test("the player can be controlled by mouse and by keyboard", async ({ visitor, 
   await seek(page, end);
   await expect(replay.getByText("Stand the pot on a tray")).toBeVisible();
   await seek(page, 5000);
-  expect(await timeOf(page)).toBe(5000);
+  await expect.poll(() => timeOf(page)).toBe(5000);
   await expect(replay.getByText("Stand the pot on a tray")).toBeHidden();
   await position(page).press("ArrowRight");
-  expect(await timeOf(page)).toBe(10_000);
+  await expect.poll(() => timeOf(page)).toBe(10_000);
   await position(page).press("ArrowLeft");
   await position(page).press("ArrowLeft");
-  expect(await timeOf(page)).toBe(0);
+  await expect.poll(() => timeOf(page)).toBe(0);
   const box = (await position(page).boundingBox())!;
   await page.mouse.click(box.x + box.width / 4, box.y + box.height / 2);
-  expect(Math.abs(await timeOf(page) - end / 4)).toBeLessThan(end / 50);
+  await expect.poll(async () => Math.abs(await timeOf(page) - end / 4)).toBeLessThan(end / 50);
 
   // Speed: how much of the visit passes in a second.
   const passed = async (ms: number) => {
