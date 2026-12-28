@@ -1,5 +1,6 @@
 import { type BrowserContext, expect, type Page, test as base } from "@playwright/test";
 import { gunzipSync } from "node:zlib";
+import type { SiteConfig } from "../../packages/shared/src/index.ts";
 import { SAMPLE } from "../../scripts/local.ts";
 import { DASHBOARD, query, storedFiles } from "../harness.ts";
 
@@ -28,11 +29,35 @@ export const test = base.extend<{ visitor: BrowserContext; admin: BrowserContext
   },
 });
 
+/** Change the site's config, for this page only. */
+export const withConfig = (page: Page, changes: Partial<SiteConfig>) =>
+  page.route("**/v1/config/**", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ...changes } });
+  });
+
+/** Run in the page once it is read, and hold the tracker back until then. */
+export async function changePage<Value>(page: Page, change: (value: Value) => void, value: Value) {
+  // The script also runs in a blank iframe that rrweb makes, which has no <main>.
+  await page.addInitScript(`document.addEventListener("DOMContentLoaded", () => {
+    if (!document.querySelector("main")) return;
+    (${change})(${JSON.stringify(value)});
+    document.documentElement.dataset.changed = "";
+  })`);
+  await page.route("**/r.js", async (route) => {
+    await page.waitForSelector("[data-changed]", { state: "attached" });
+    await route.continue();
+  });
+}
+
 /** Open a page of the sample site and wait until its page view is accepted. Returns the session ID. */
 export async function visit(page: Page, path = "/"): Promise<string> {
-  const accepted = page.waitForResponse((res) => res.url().endsWith("/v1/events"));
+  // Only once the page before this one has gone, because it may still be sending.
+  const accepted = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame())
+    .then(() => page.waitForRequest((req) => req.url().endsWith("/v1/events")))
+    .then((req) => req.response());
   await page.goto(`${SAMPLE}${path}`);
-  const response = await accepted;
+  const response = (await accepted)!;
   expect(response.status()).toBe(204);
   return response.request().postDataJSON().session.id;
 }

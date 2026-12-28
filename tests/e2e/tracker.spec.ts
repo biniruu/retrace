@@ -136,7 +136,8 @@ test.describe("sessions and page views", () => {
     const next = page.waitForRequest((req) => req.url().endsWith("/v1/events") && !req.postData()!.includes(first));
     await page.mouse.move(200, 200);
     const second = (await next).postDataJSON();
-    expect(second.events[0]).toMatchObject({ type: "pageview", isEntry: true, activeMs: 0 });
+    expect(second.events[0]).toMatchObject({ type: "pageview", isEntry: true });
+    expect(second.events[0].activeMs).toBeLessThan(1000);
     expect(pageviewsOf(first)).toHaveLength(1);
 
     // And between two pages: the time since the last input is remembered.

@@ -212,7 +212,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 | `maskInputOptions` | Every `input`, `textarea` and `select`. rrweb's `maskAllInputs` is not used, because it leaves hidden and file inputs readable |
 | `maskTextClass` | `rr-mask`, plus per-site selectors |
 | `maskTextSelector` | `contenteditable` elements, and the text inside a `textarea` |
-| `blockClass` | `rr-block`, plus per-site selectors |
+| `blockClass` | `rr-block`, plus per-site selectors. If any masking or blocking selector is not valid, nothing is recorded |
 | `recordCanvas`, `recordCrossOriginIframes`, `collectFonts` | `false` |
 | `sampling` | Mouse movement every 50 ms, scroll every 150 ms, last input value only |
 
@@ -233,7 +233,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 
 | Data | Method |
 |---|---|
-| Click | Generated CSS selector, position within the element as a percentage, page position, device type. Never the element's text or value. |
+| Click | Generated CSS selector from IDs, tags and positions, position within the element as a percentage, page position, device type. Never the element's text or value. |
 | Click event | On click, run `target.closest(selector)` for each click event in the site config; send its name on a match |
 | Movement | Counts in a grid of 50 columns by 20 px rows, one grid per page view, at most 2,000 cells |
 | Scroll | Deepest point reached, as a percentage of page height |
