@@ -9,7 +9,7 @@ test("the list shows a visit, and filters it in or out", async ({ visitor, admin
   await leave(page, sessionId, "Hide the tip");
 
   const list = await admin.newPage();
-  await list.goto("/recordings");
+  await list.goto("/recordings?site=sample");
   const row = list.locator("tr", { has: list.locator(`a[href*="session=${sessionId}"]`) });
   await expect(row).toContainText("tablet");
   await expect(row.locator("td").nth(3)).toHaveText("/");

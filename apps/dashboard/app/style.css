@@ -142,3 +142,5 @@ details > summary { width: fit-content; cursor: pointer; }
 .filters p { margin: 0; }
 nav.actions { margin-top: 1rem; }
 .signal { display: inline-block; margin-right: 0.4rem; padding: 0 0.5rem; border: 1px solid #b27a00; border-radius: 1rem; background: var(--warning); font-size: 0.85rem; white-space: nowrap; }
+/* Read out, but not shown. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
