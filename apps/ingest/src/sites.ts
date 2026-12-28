@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-type Site = { id: string; timezone: string };
+type Site = { id: string; timezone: string; allowedParams: string[] };
 
 /**
  * The site a request is for, or the status to refuse it with. The key is public
@@ -8,11 +8,12 @@ type Site = { id: string; timezone: string };
  */
 export async function findSite(request: Request, publicKey: string): Promise<Site | 403 | 404> {
   const site = await env.DB.prepare(
-    "SELECT id, timezone, origins FROM sites WHERE public_key = ? AND archived_at IS NULL",
+    "SELECT id, timezone, origins, allowed_params FROM sites WHERE public_key = ? AND archived_at IS NULL",
   )
     .bind(publicKey)
-    .first<Site & { origins: string }>();
+    .first<{ id: string; timezone: string; origins: string; allowed_params: string }>();
   if (!site) return 404;
   const origins: unknown[] = JSON.parse(site.origins);
-  return origins.includes(request.headers.get("origin")) ? { id: site.id, timezone: site.timezone } : 403;
+  if (!origins.includes(request.headers.get("origin"))) return 403;
+  return { id: site.id, timezone: site.timezone, allowedParams: JSON.parse(site.allowed_params) };
 }

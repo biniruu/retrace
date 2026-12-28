@@ -109,9 +109,9 @@ const isTime = integerIn(1, Number.MAX_SAFE_INTEGER);
 const isPercent = numberIn(0, 100);
 const isPixels = numberIn(0, 1_000_000);
 
-/** A path as the tracker sends it: the query string and fragment are already gone. */
+/** The ingest Worker cleans it again, with the site's own allowed parameters. */
 const isPath = (value: unknown): value is string =>
-  typeof value === "string" && value.length <= MAX_PATH_LENGTH && /^\/[^?#]*$/.test(value);
+  typeof value === "string" && value.length <= MAX_PATH_LENGTH && value.startsWith("/");
 
 const isCells = (value: unknown): value is number[] =>
   Array.isArray(value) && value.length > 0 && value.length % 2 === 0 && value.length <= MAX_GRID_CELLS * 2 &&

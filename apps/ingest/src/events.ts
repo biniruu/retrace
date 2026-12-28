@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { MAX_EVENTS_BYTES, parseBatch } from "@retrace/shared";
+import { cleanPath, MAX_EVENTS_BYTES, parseBatch } from "@retrace/shared";
 import { bodySize, reply } from "./http.ts";
 import { findSite } from "./sites.ts";
 
@@ -29,6 +29,9 @@ export async function postEvents(request: Request): Promise<Response> {
   const days = new Intl.DateTimeFormat("sv-SE", { timeZone: site.timezone });
   const localDay = (ms: number) => days.format(ms);
 
+  // The tracker has done this already. Whatever sent this may not be the tracker.
+  const clean = (path: string) => cleanPath(`https://site.invalid${path}`, site.allowedParams);
+
   const { session } = batch;
   const events = batch.events.filter((event) => event.type === "pageview");
   const startedAt = plausible(session.startedAt);
@@ -43,11 +46,11 @@ export async function postEvents(request: Request): Promise<Response> {
       `INSERT OR IGNORE INTO sessions
          (id, site_id, started_at, last_seen_at, local_day, entry_path, exit_path)
        VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5)`,
-    ).bind(session.id, site.id, startedAt, localDay(startedAt), session.entryPath),
+    ).bind(session.id, site.id, startedAt, localDay(startedAt), clean(session.entryPath)),
     ...events.map((event) => {
       const ms = plausible(event.startedAt);
       return insertPageview.bind(
-        event.id, site.id, session.id, event.path, ms, localDay(ms), Number(event.isEntry),
+        event.id, site.id, session.id, clean(event.path), ms, localDay(ms), Number(event.isEntry),
       );
     }),
     // Counted again from the page views each time, so a retry cannot count twice.
