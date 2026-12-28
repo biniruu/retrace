@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.18
+**Next task: S10** (the owner's), then 1.22
 
 ## How to use this list
 
@@ -107,13 +107,13 @@ Can be done at any point.
 
 ### Consent
 
-- [ ] **1.18 Consent rules** for `record`, `split`, `consent` and Global Privacy Control. (§5)
+- [x] **1.18 Consent rules** for `record`, `split`, `consent` and Global Privacy Control. (§5)
   - Check: unit tests cover every cell of the table in §5 plus Global Privacy Control in each mode.
-- [ ] **1.19 Visitor ID** only after an explicit accept, separate per site, expiring after 12 months. (§5)
+- [x] **1.19 Visitor ID** only after an explicit accept, separate per site, expiring after 12 months. (§5)
   - Check: browser tests find no ID before accepting, a returning visit marked after it, and a new ID after expiry.
-- [ ] **1.20 Banner:** per-site text, position and color, equal buttons, policy link, in a shadow root. (§5)
+- [x] **1.20 Banner:** per-site text, position and color, equal buttons, policy link, in a shadow root. (§5)
   - Check: a keyboard-only test accepts and declines, an axe scan reports no violations, and hostile page styles do not change it.
-- [ ] **1.21 Change of mind:** `retrace.consent` functions work, and declining deletes the current session. (§4, §5)
+- [x] **1.21 Change of mind:** `retrace.consent` functions work, and declining deletes the current session. (§4, §5)
   - Check: accept, reopen and decline in a browser; the session is gone from D1 and R2, and nothing more is sent.
 
 ### Release gates

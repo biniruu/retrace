@@ -17,19 +17,21 @@ const read = (): Saved | null => JSON.parse(sessionStorage.getItem(KEY) ?? "null
 const write = (saved: Saved) => sessionStorage.setItem(KEY, JSON.stringify(saved));
 
 /** Continue this tab's session, or start one if there is none or it has ended. */
-export function openSession(allowedParams: string[]): { session: Session; isNew: boolean } {
+export function openSession(allowedParams: string[], visitorId: string | null): { session: Session; isNew: boolean } {
   const now = Date.now();
   const saved = read();
   const isNew = !saved || saved.isOpen || now - saved.lastActive >= SESSION_IDLE_MS;
   const session: Session = isNew
     ? {
-        id: newId(), startedAt: now, entryPath: cleanPath(location.href, allowedParams), visitorId: null,
+        id: newId(), startedAt: now, entryPath: cleanPath(location.href, allowedParams), visitorId,
         ...sourceOf(location.href, document.referrer),
       }
-    : saved.session;
+    : { ...saved.session, visitorId };
   write({ session, lastActive: now, isOpen: true });
   return { session, isNew };
 }
+
+export const clearSession = () => sessionStorage.removeItem(KEY);
 
 /** Remember when the visitor was last active, and whether this page still uses the session. */
 export const saveSession = (session: Session, lastActive: number, isOpen: boolean) => write({ session, lastActive, isOpen });

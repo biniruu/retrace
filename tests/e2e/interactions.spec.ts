@@ -52,6 +52,8 @@ test("each selector finds the one element it was made for", async ({ visitor }) 
       ${"<div>".repeat(300)}<button>g</button>${"</div>".repeat(300)}
     </section>`);
   const sessionId = await visit(page);
+  // It would cover the lowest ones.
+  await page.evaluate(() => document.querySelector("retrace-banner")?.remove());
   const targets = page.locator("#odd button, #odd rect");
   const count = await targets.count();
   for (let i = 0; i < count; i++) await targets.nth(i).click();
