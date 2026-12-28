@@ -1,5 +1,6 @@
 // What the tracker and the Workers agree on. It runs in browsers, Workers and
 // Node, so it uses nothing that belongs to only one of them.
 export * from "./addresses.ts";
+export * from "./agent.ts";
 export * from "./events.ts";
 export * from "./replay.ts";
