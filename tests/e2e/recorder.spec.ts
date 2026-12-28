@@ -211,18 +211,22 @@ test.describe("limits", () => {
     const page = await visitor.newPage();
     const sessionId = await visitMovingPage(page);
     await page.mouse.move(10, 10);
+    const now = () => page.evaluate(() => Date.now());
+    // By the time in the events: a chunk that had to be sent again arrives late.
+    const last = () => Math.max(...chunksOf(sessionId).flatMap((chunk) => JSON.parse(chunk.text)).map((event) => event.timestamp));
     await pass(page, 4 * MINUTE);
-    const during = await settled(page, sessionId);
+    const during = await now();
     await pass(page, 1.5 * MINUTE);
-    const paused = await settled(page, sessionId);
-    expect(paused).toBeGreaterThan(during);
+    const paused = await now();
     await pass(page, 5 * MINUTE);
-    expect(chunksOf(sessionId)).toHaveLength(paused);
+    const count = await settled(page, sessionId);
+    expect(last()).toBeGreaterThan(during);
+    expect(last()).toBeLessThan(paused);
     expect(snapshots(sessionId)).toBe(1);
 
     await page.mouse.move(20, 20);
     await pass(page, 20_000);
-    expect(chunksOf(sessionId).length).toBeGreaterThan(paused);
+    expect(chunksOf(sessionId).length).toBeGreaterThan(count);
     expect(snapshots(sessionId)).toBe(2);
   });
 
