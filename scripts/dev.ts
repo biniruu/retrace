@@ -3,6 +3,7 @@
 //
 // The dashboard has no sign-in bypass. Instead, the proxy on port 3000 adds the
 // same kind of signed token that Cloudflare Access adds in production.
+import type { ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, request } from "node:http";
 import { connect } from "node:net";
@@ -63,10 +64,19 @@ proxy.on("upgrade", (req, socket, head) => {
   socket.on("error", () => upstream.destroy());
 });
 
-const names = ["ingest", "dashboard", "sample-site"] as const;
-const apps = names.map((name) => startApp(name, "dev", env, "inherit"));
-
+const apps: ChildProcess[] = [];
 let stopping = false;
+
+function start(name: Parameters<typeof startApp>[0]) {
+  if (stopping) return;
+  const app = startApp(name, "dev", env, "inherit");
+  apps.push(app);
+  app.once("exit", () => {
+    if (!stopping) console.error(`The ${name} server stopped, so \`pnpm dev\` is stopping too.`);
+    void shutdown(1);
+  });
+}
+
 async function shutdown(code: number) {
   if (stopping) return;
   stopping = true;
@@ -77,13 +87,15 @@ async function shutdown(code: number) {
   process.exit(code);
 }
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => void shutdown(0));
-apps.forEach((app, i) => app.once("exit", () => {
-  if (!stopping) console.error(`The ${names[i]} server stopped, so \`pnpm dev\` is stopping too.`);
-  void shutdown(1);
-}));
 
 try {
-  await Promise.all([waitFor(`${INGEST}/health`), waitFor(DASHBOARD), waitFor(SAMPLE)]);
+  // One Worker at a time: they share one local database, and two opening it at
+  // the same moment can fail with "database is locked".
+  start("ingest");
+  await waitFor(`${INGEST}/health`);
+  start("dashboard");
+  start("sample-site");
+  await Promise.all([waitFor(DASHBOARD), waitFor(SAMPLE)]);
   // Opened last, so that an answer on this port means everything is ready.
   await new Promise<void>((resolve, reject) => {
     proxy.once("error", reject);
