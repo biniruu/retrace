@@ -15,8 +15,26 @@ export type Recorder = {
   stop(): Promise<void>;
 };
 
+// Text the visitor types straight into the page, and a textarea's first text.
+const ALWAYS_MASKED = ["textarea", "[contenteditable]:not([contenteditable='false' i])"];
+
+/**
+ * One selector for all of them, or an error if any is not valid. rrweb ignores a
+ * broken one, which would leave everything it covers readable. An unclosed
+ * quote or bracket is no error by itself but swallows what follows, so the last
+ * part has to be found.
+ */
+function joinSelectors(selectors: string[]): string {
+  const joined = [...selectors, "retrace-check"].join(", ");
+  for (const selector of selectors) document.querySelector(selector);
+  if (!document.createElement("retrace-check").matches(joined)) throw new Error("A masking selector is not closed");
+  return joined;
+}
+
 /** Record the page and send it in chunks to `address`, which is everything before the chunk number. */
 export function startRecorder(address: string, sessionStartedAt: number, config: SiteConfig): Recorder {
+  const maskTextSelector = joinSelectors([...ALWAYS_MASKED, ...config.maskSelectors]);
+  const blockSelector = joinSelectors(config.blockSelectors);
   const listeners = new AbortController();
   const { signal } = listeners;
   const isStopped = () => signal.aborted;
@@ -82,9 +100,9 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
       // instead covers every type.
       maskInputOptions: { input: true, textarea: true, select: true } as object,
       maskTextClass: "rr-mask",
-      // Text the visitor types straight into the page, and a textarea's first text.
-      maskTextSelector: "textarea, [contenteditable]:not([contenteditable='false' i])",
+      maskTextSelector,
       blockClass: "rr-block",
+      blockSelector,
       recordCanvas: false,
       recordCrossOriginIframes: false,
       collectFonts: false,

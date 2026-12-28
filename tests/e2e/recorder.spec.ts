@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { SAMPLE } from "../../scripts/local.ts";
 import { execute, query } from "../harness.ts";
-import { chunksOf, expect, test, visit } from "./visit.ts";
+import { changePage, chunksOf, expect, test, visit, withConfig } from "./visit.ts";
 
 const FULL_SNAPSHOT = 2;
 
@@ -66,6 +66,46 @@ test("what a visitor types and the query string are in no chunk", async ({ visit
   expect(problems).toEqual([]);
 });
 
+const SECRETS = `
+  <p class="rr-mask">zebra-class <b>zebra-nested</b></p>
+  <div class="rr-block" title="zebra-title"><p>zebra-blocked</p><img alt="zebra-alt" src="data:," /></div>
+  <p class="customer">zebra-selector</p>
+  <div id="orders"><p>zebra-order</p></div>
+  <p id="open">visible-text</p>`;
+
+test("text in masked and blocked elements is in no chunk", async ({ visitor }) => {
+  const page = await visitor.newPage();
+  await page.clock.install();
+  await withConfig(page, { maskSelectors: [".customer"], blockSelectors: ["#orders"] });
+  await changePage(page, (html) => document.querySelector("main")!.insertAdjacentHTML("beforeend", html), SECRETS);
+  const sessionId = await visit(page);
+  await recorded(page, sessionId, "visible-text");
+  // The same when the text arrives later.
+  await page.evaluate((html) => {
+    document.querySelector(".rr-mask b")!.textContent = "zebra-changed";
+    document.querySelector("#orders")!.append("zebra-added");
+    document.querySelector("main")!.insertAdjacentHTML("beforeend", html.replace("visible-text", "second-text"));
+  }, SECRETS);
+  await recorded(page, sessionId, "second-text");
+  expect(JSON.stringify(chunksOf(sessionId))).not.toContain("zebra");
+});
+
+test("nothing is recorded with a masking selector that does not work", async ({ visitor }) => {
+  for (const maskSelectors of [[".customer", "p:nope"], ["[title='open", ".customer"], [".customer /*"]]) {
+    const page = await visitor.newPage();
+    await page.clock.install();
+    await withConfig(page, { maskSelectors });
+    const recorder = page.waitForResponse(/recorder-/);
+    const sessionId = await visit(page);
+    await (await recorder).finished();
+    await page.waitForTimeout(100);
+    await page.clock.runFor(30_000);
+    await page.goto("about:blank");
+    await page.waitForTimeout(100);
+    expect(chunksOf(sessionId), maskSelectors.join()).toEqual([]);
+  }
+});
+
 test("chunks are compressed, numbered in order, and the last one arrives when the page closes", async ({ visitor }) => {
   const page = await visitor.newPage();
   await page.clock.install();
@@ -124,6 +164,8 @@ test.describe("limits", () => {
     const sessionId = await visit(page);
     await recorded(page, sessionId, "Growing ferns indoors");
     await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+    // Let a chunk that is on its way arrive.
+    await page.waitForTimeout(200);
     return sessionId;
   }
 

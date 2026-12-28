@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.14
+**Next task: S10** (the owner's), then 1.18
 
 ## How to use this list
 
@@ -96,13 +96,13 @@ Can be done at any point.
   - Check: browser tests with simulated 500, 404 and offline responses count the requests. Closing the page still delivers the last events.
 - [x] **1.13 Recorder limits:** 200 KB raw per chunk, pause after 5 idle minutes, stop at 60 minutes or 20 MB. (§4)
   - Check: controlled-clock tests show no chunks while idle, a new full snapshot on return, and nothing after a limit.
-- [ ] **1.14 Masking and blocking selectors** from the site config, plus `rr-mask` and `rr-block`. (§4)
+- [x] **1.14 Masking and blocking selectors** from the site config, plus `rr-mask` and `rr-block`. (§4)
   - Check: known text in masked and blocked elements appears in no decompressed chunk.
-- [ ] **1.15 Clicks:** selector, position in the element and page, device type; never text or value. (§4)
+- [x] **1.15 Clicks:** selector, position in the element and page, device type; never text or value. (§4)
   - Check: a browser test clicks a known point and compares the stored row. The button's text is not in it.
-- [ ] **1.16 Movement grid and scroll depth**, with the 2,000-cell limit. (§4)
+- [x] **1.16 Movement grid and scroll depth**, with the 2,000-cell limit. (§4)
   - Check: scripted movement and scrolling give the expected cells and percentage, and a long path stops at 2,000 cells.
-- [ ] **1.17 Custom events and click events**, with the name and property limits. (§4)
+- [x] **1.17 Custom events and click events**, with the name and property limits. (§4)
   - Check: valid events are stored with source `code` or `click`; oversized names and properties are refused.
 
 ### Consent
