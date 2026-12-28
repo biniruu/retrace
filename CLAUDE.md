@@ -2,6 +2,10 @@
 
 A small, self-run Hotjar alternative for the owner's own 2 to 5 content sites, on Cloudflare's free plan. `SPEC.md` is the source of truth for scope, decisions and milestones: read the relevant section before changing behavior, and update it when a decision changes. `README.md` has the commands, layout and deploy steps.
 
+**Location:** this folder is `/Volumes/EXT-SSD/Development/AI/retrace`. It was renamed from `/Volumes/EXT-SSD/Development/AI/visitor_tracker` on 2026-12-29, and the old folder no longer exists. If older notes, sessions or commands use the old path, use this one instead; do not recreate the old folder.
+
+**Repository:** <https://github.com/biniruu/retrace.git>, remote `origin`, branch `main`. Milestone 0 and task S1 are already committed and pushed, in the first commit, `d1a5a9b`. For anything later, check `git status` and `git log origin/main` instead of assuming it is pushed.
+
 ## Before any task
 
 **Read `TODO.md` first.** It is imported here so it loads with this file:
@@ -11,6 +15,13 @@ A small, self-run Hotjar alternative for the owner's own 2 to 5 content sites, o
 - Start from its "Next task" unless the owner asks for something else. If they do, check whether a listed task already covers it.
 - Follow its "How to use this list" rules. A task is done only when its **Check** has been run and passed.
 - After finishing, tick the task and update "Next task" in the same change.
+
+### Git for every task
+
+The owner has approved these steps for every task, so do them without asking:
+
+1. **Before starting**, create a new branch for the task from an up-to-date `main`, named after it, such as `s2-sample-page`. If `main` lacks finished work from an earlier task, or there are uncommitted changes, ask the owner first.
+2. **When the task is done** (its check, typecheck and tests have passed), commit it and push the branch to `origin`. Look through the changes first: no secrets, `.env*` files or local data.
 
 ## Rules that must not be broken
 
@@ -32,6 +43,15 @@ A small, self-run Hotjar alternative for the owner's own 2 to 5 content sites, o
 
 `test` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` also uses 3000). Never run any two of the three together, or `test` or `measure` during a deploy build.
 
+Local addresses while `pnpm dev` runs:
+
+| Address | What answers |
+|---|---|
+| `localhost:3000` | **Open this one.** Proxy that adds a sign-in token and forwards every path unchanged to 3001 |
+| `localhost:3001` | The dashboard itself. `/api/*` returns 401 here without a token, by design |
+| `localhost:3002` | Ingest Worker |
+| `127.0.0.1:3003` | Stand-in Cloudflare Access key endpoint |
+
 Run typecheck and tests before calling a change done.
 
 ## Conventions
@@ -47,7 +67,7 @@ Run typecheck and tests before calling a change done.
 
 - Deploying, changing the deployed database, or deleting deployed data
 - Connecting a real site, and which consent mode it uses
-- `git init`, commits and pushes. The project is not in git yet.
+- Merging into `main`, pushing to `main` directly, force-pushing, or deleting a branch
 
 ## Working with the live dashboard
 

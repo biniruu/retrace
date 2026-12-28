@@ -89,16 +89,27 @@ export async function startAccess() {
   };
 }
 
-/** Run a package script of one app. Detached, so stopApps() can end its whole process group. */
-export const startApp = (
+/**
+ * Run a package script of one app. Detached, so stopApps() can end its whole
+ * process group. If this process dies without calling it, even by SIGKILL, a
+ * small shell ends the group instead, so no server is left holding its port.
+ */
+export function startApp(
   app: App,
   script: "dev" | "preview",
   env: NodeJS.ProcessEnv,
   stdout: "ignore" | "inherit" = "ignore",
-): ChildProcess =>
-  spawn("pnpm", [script], {
+): ChildProcess {
+  const child = spawn("pnpm", [script], {
     cwd: `${root}apps/${app}`, env, detached: true, stdio: ["ignore", stdout, "inherit"],
   });
+  // `read` returns when this process ends, because that closes the pipe.
+  const guard = spawn("sh", ["-c", 'read -r _; kill -TERM -"$1"', "guard", String(child.pid)], {
+    detached: true, stdio: ["pipe", "ignore", "ignore"],
+  });
+  child.once("exit", () => guard.kill());
+  return child;
+}
 
 export async function stopApps(children: ChildProcess[]) {
   for (const child of children) {

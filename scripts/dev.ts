@@ -5,6 +5,7 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, request } from "node:http";
 import { connect } from "node:net";
+import { pipeline } from "node:stream";
 import {
   applyMigrations, assertPortsFree, DASHBOARD, INGEST, localEnv,
   startAccess, startApp, stopApps, waitFor,
@@ -32,13 +33,16 @@ const proxy = createServer(async (req, res) => {
     { host: "localhost", port: dashboardPort, method: req.method, path: req.url, headers },
     (from) => {
       res.writeHead(from.statusCode!, from.headers);
-      from.pipe(res);
+      // Unlike pipe(), this also ends the response if the dashboard stops partway.
+      pipeline(from, res, () => {});
     },
   );
   upstream.on("error", () => {
     if (!res.headersSent) res.writeHead(502);
     res.end();
   });
+  // The browser cancelled: stop the dashboard's work too.
+  res.on("close", () => upstream.destroy());
   req.pipe(upstream);
 });
 
@@ -58,7 +62,8 @@ proxy.on("upgrade", (req, socket, head) => {
   socket.on("error", () => upstream.destroy());
 });
 
-const apps = [startApp("ingest", "dev", env, "inherit"), startApp("dashboard", "dev", env, "inherit")];
+const names = ["ingest", "dashboard"] as const;
+const apps = names.map((name) => startApp(name, "dev", env, "inherit"));
 
 let stopping = false;
 async function shutdown(code: number) {
@@ -71,7 +76,10 @@ async function shutdown(code: number) {
   process.exit(code);
 }
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => void shutdown(0));
-for (const app of apps) app.once("exit", () => void shutdown(1));
+apps.forEach((app, i) => app.once("exit", () => {
+  if (!stopping) console.error(`The ${names[i]} Worker stopped, so \`pnpm dev\` is stopping too.`);
+  void shutdown(1);
+}));
 
 try {
   await Promise.all([waitFor(`${INGEST}/health`), waitFor(DASHBOARD)]);

@@ -12,7 +12,7 @@ Needs Node 22.18 or later and pnpm 9.
 |---|---|
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Run both Workers with hot reload; open `http://localhost:3000` |
-| `pnpm typecheck` | Type-check both Workers |
+| `pnpm typecheck` | Type-check both Workers, the scripts and the tests |
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm measure` | Same setup, then measure CPU per request |
 
