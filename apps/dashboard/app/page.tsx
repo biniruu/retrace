@@ -1,10 +1,10 @@
-import { Probe } from "./probe";
+import { Recordings } from "./recordings";
 
 export default function Page() {
   return (
     <main>
-      <h1>Retrace platform probe</h1>
-      <Probe />
+      <h1>Recordings</h1>
+      <Recordings />
     </main>
   );
 }

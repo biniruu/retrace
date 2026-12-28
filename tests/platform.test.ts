@@ -44,7 +44,7 @@ test("the shell is static and holds no data", async () => {
   const res = await fetch(DASHBOARD);
   const html = await res.text();
   assert.equal(res.status, 200);
-  assert.match(html, /Retrace platform probe/);
+  assert.match(html, /<h1>Recordings<\/h1>/);
   assert.match(html, /Loading/);
 });
 
@@ -58,9 +58,17 @@ test("the API accepts only a valid Access token", async () => {
     ["expired", await platform.token({ expires: "-5m" }), 401],
     ["wrong key", await platform.token({ wrongKey: true }), 401],
   ];
-  for (const path of ["/api/probe", "/api/object?key=none"]) {
+  const none = newId();
+  const paths: [string, number][] = [
+    ["/api/probe", 200],
+    ["/api/object?key=none", 404],
+    ["/api/sessions", 200],
+    [`/api/sessions/${none}`, 404],
+    [`/api/sessions/${none}/chunks/${none}/0`, 404],
+  ];
+  for (const [path, found] of paths) {
     for (const [name, token, status] of cases) {
-      const expected = status === 200 && path.includes("object") ? 404 : status;
+      const expected = status === 200 ? found : status;
       assert.equal((await api(path, token)).status, expected, `${path}: ${name}`);
     }
   }
@@ -297,5 +305,50 @@ test("each cap can be filled exactly, then stops replay without a trace", async 
     // Statistics continue.
     assert.equal((await postBatch(makeBatch())).status, 204, name);
     execute("UPDATE usage_daily SET replay_bytes = ?", today);
+  }
+});
+
+const getApi = async (path: string) => api(path, await platform.token());
+
+test("the dashboard lists sessions, newest first, and only recent ones", async () => {
+  const older = await newSession();
+  const expired = await newSession();
+  const newer = await newSession();
+  execute("UPDATE sessions SET started_at = started_at - 60000 WHERE id = ?", older.id);
+  execute("UPDATE sessions SET started_at = started_at - 31 * 86400000 WHERE id = ?", expired.id);
+  execute("UPDATE sessions SET started_at = started_at + 60000 WHERE id = ?", newer.id);
+  await postChunk(`${newer.id}/${newer.pageview}/0?enc=json`, "[]");
+
+  const res = await getApi("/api/sessions");
+  assert.equal(res.headers.get("cache-control"), "private, no-store");
+  const { sessions } = (await res.json()) as { sessions: { id: string; startedAt: number }[] };
+  const ids = sessions.map((session) => session.id);
+  assert.ok(ids.indexOf(newer.id) < ids.indexOf(older.id));
+  assert.ok(ids.includes(older.id) && !ids.includes(expired.id));
+  const [{ started_at: startedAt }] = query("SELECT started_at FROM sessions WHERE id = ?", newer.id);
+  assert.deepEqual(sessions[0], {
+    id: newer.id, site: "Fern & Field", startedAt, entryPath: "/", pageviews: 1, chunks: 1,
+  });
+});
+
+test("the dashboard returns each chunk of a session byte for byte", async () => {
+  const { id, pageview } = await newSession();
+  const chunk = gzipSync(randomBytes(200_000));
+  await postChunk(`${id}/${pageview}/0?enc=gz`, chunk);
+  await postChunk(`${id}/${pageview}/10?enc=json`, "[1]");
+
+  const list = await getApi(`/api/sessions/${id}`);
+  assert.deepEqual(await list.json(), { chunks: [{ pageviewId: pageview, seq: 0 }, { pageviewId: pageview, seq: 10 }] });
+
+  const gz = await getApi(`/api/sessions/${id}/chunks/${pageview}/0`);
+  assert.equal(gz.headers.get("content-type"), "application/gzip");
+  assert.equal(gz.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(Buffer.from(await gz.arrayBuffer()), chunk);
+  const json = await getApi(`/api/sessions/${id}/chunks/${pageview}/10`);
+  assert.equal(json.headers.get("content-type"), "application/json");
+  assert.equal(await json.text(), "[1]");
+
+  for (const path of [`${pageview}/1`, `${pageview}/-1`, `${pageview}/0x0`, `${newId()}/0`, "abc/0"]) {
+    assert.equal((await getApi(`/api/sessions/${id}/chunks/${path}`)).status, 404, path);
   }
 });

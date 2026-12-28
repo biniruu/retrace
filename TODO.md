@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S8**
+**Next task: S9**
 
 ## How to use this list
 
@@ -37,7 +37,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: Worker tests show a chunk returned byte for byte, 404 for an unknown session, and 413 with nothing stored when either cap is reached.
 - [x] **S7. Recorder.** Load `@rrweb/record` (exact version pinned) separately from the core, with every recorder setting in §4. Scrub addresses inside events, compress, and send every 10 seconds, only after the first event batch is accepted.
   - Check: after typing a known string on the sample page, the decompressed chunks contain a full snapshot but neither the string nor the query string.
-- [ ] **S8. Watch it.** Add `GET /api/sessions` and `GET /api/sessions/:id/chunks/:pageviewId/:seq`, a plain list page, and a page with rrweb's player in an iframe without script permission. (§8, §9)
+- [x] **S8. Watch it.** Add `GET /api/sessions` and `GET /api/sessions/:id/chunks/:pageviewId/:seq`, a plain list page, and a page with rrweb's player in an iframe without script permission. (§8, §9)
   - Check: both routes return 401 without a token. Clicking a session in the list starts playback.
 - [ ] **S9. Prove the whole path.** Add a browser test: Playwright visits the sample page, clicks, types a known string, then opens the dashboard and plays the visit. Set `navigator.webdriver` to false in the test browser, because task 1.10 makes the tracker ignore automation.
   - Check: the test finds the page heading and masked input inside the replay, and finds the typed string in no D1 row or decompressed chunk.
@@ -51,7 +51,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
 Can be done at any point.
 
 - [ ] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
-  - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". Record it in SPEC.md.
+  - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". Builds from S8 onwards show it at `/probe`. Record it in SPEC.md.
 - [x] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
   - Check: `git status` is clean, and `git ls-files` lists no `.env*`, `.local` or `node_modules` files.
   - Hosted on GitHub as `biniruu/retrace`. Checked at the first commit, `d1a5a9b`.

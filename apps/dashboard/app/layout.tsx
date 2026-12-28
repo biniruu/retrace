@@ -1,3 +1,5 @@
+import "./style.css";
+
 export const metadata = { title: "Retrace" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

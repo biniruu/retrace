@@ -26,12 +26,15 @@ async function isAdmin(request: Request): Promise<boolean> {
   }
 }
 
-type Handler = (request: Request) => Promise<Response>;
+/** `Context` holds the values in a route's path, for routes that have any. */
+type Handler<Context> = (request: Request, context: Context) => Promise<Response>;
 
-/** Wrap a route handler so it only runs for the signed-in admin. */
+/** Wrap a route handler so it only runs for the signed-in admin, and its answer is never cached. */
 export const adminOnly =
-  (handler: Handler): Handler =>
-  async (request) =>
-    (await isAdmin(request))
-      ? handler(request)
-      : Response.json({ error: "Not signed in" }, { status: 401 });
+  <Context>(handler: Handler<Context>): Handler<Context> =>
+  async (request, context) => {
+    if (!(await isAdmin(request))) return Response.json({ error: "Not signed in" }, { status: 401 });
+    const response = await handler(request, context);
+    response.headers.set("cache-control", "private, no-store");
+    return response;
+  };

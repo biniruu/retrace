@@ -11,6 +11,6 @@ export const GET = adminOnly(async (request) => {
   const object = await replays().get(`probe/${key}.gz`);
   if (!object) return new Response(null, { status: 404 });
   return new Response(object.body, {
-    headers: { "content-type": "application/octet-stream", "cache-control": "private, no-store" },
+    headers: { "content-type": "application/octet-stream" },
   });
 });
