@@ -52,8 +52,9 @@ Can be done at any point.
 
 - [ ] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
   - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". Record it in SPEC.md.
-- [ ] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
+- [x] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
   - Check: `git status` is clean, and `git ls-files` lists no `.env*`, `.local` or `node_modules` files.
+  - Hosted on GitHub as `biniruu/retrace`. Checked at the first commit, `d1a5a9b`.
 
 ---
 
