@@ -2,8 +2,6 @@
 
 A small, self-run Hotjar alternative for the owner's own 2 to 5 content sites, on Cloudflare's free plan. `SPEC.md` is the source of truth for scope, decisions and milestones: read the relevant section before changing behavior, and update it when a decision changes. `README.md` has the commands, layout and deploy steps.
 
-**Location:** this folder is `/Volumes/EXT-SSD/Development/AI/retrace`. It was renamed from `/Volumes/EXT-SSD/Development/AI/visitor_tracker` on 2026-12-29, and the old folder no longer exists. If older notes, sessions or commands use the old path, use this one instead; do not recreate the old folder.
-
 **Repository:** <https://github.com/biniruu/retrace.git>, remote `origin`, branch `main`. Milestone 0 and task S1 are already committed and pushed, in the first commit, `d1a5a9b`. For anything later, check `git status` and `git log origin/main` instead of assuming it is pushed.
 
 ## Before any task
