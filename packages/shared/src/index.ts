@@ -3,6 +3,7 @@
 import { MAX_PATH_LENGTH } from "./addresses.ts";
 
 export * from "./addresses.ts";
+export * from "./replay.ts";
 
 export const MAX_EVENTS_BYTES = 64 * 1024;
 /** Each event is at least one statement, and D1 limits those per request. */

@@ -30,7 +30,7 @@ The sample site, on port 3004, is a made-up page to visit and record. Its form s
 
 | Path | Contents |
 |---|---|
-| `apps/ingest` | Plain Worker: `/v1/events`, probe endpoints and the daily cron |
+| `apps/ingest` | Plain Worker: `/r.js`, `/v1/events`, `/v1/replay`, probe endpoints and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: static shell and read API |
 | `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
 | `packages/tracker` | The script embedded on tracked sites; the ingest Worker serves its build output |

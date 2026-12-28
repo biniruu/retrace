@@ -293,7 +293,7 @@ Plain text, Accept and Decline buttons of equal prominence, and a link to the si
 | `GET /r.js`, `GET /recorder-[hash].js` | Tracker files |
 | `GET /v1/config/:siteKey` | Public site config, cached for 5 minutes |
 | `POST /v1/events` | Session, page view, click, movement and custom event batch; 64 KB and 30 events at most |
-| `POST /v1/replay/:siteKey/:sessionId/:pageviewId/:seq` | One replay chunk; 5 MB limit; `?enc=gz` or `?enc=json` |
+| `POST /v1/replay/:siteKey/:sessionId/:pageviewId/:seq` | One replay chunk; 5 MB limit (5,000,000 bytes; every MB here is decimal); `?enc=gz` or `?enc=json` |
 | `POST /v1/forget` | Delete the current session after opt-out |
 
 ### Request checks

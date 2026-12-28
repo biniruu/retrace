@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { readdirSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { type ChildProcess, execFileSync } from "node:child_process";
 import { request } from "node:http";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -19,23 +19,32 @@ export type Platform = {
   stop(): Promise<void>;
 };
 
-/** The local database file, which the migrations create. */
-function openDatabase(options: { readOnly: boolean }) {
-  const folder = `${STATE}/v3/d1/miniflare-D1DatabaseObject`;
+/** Open the one SQLite file in which the local simulation keeps a kind of storage. */
+function openStorage(kind: "d1/miniflare-D1DatabaseObject" | "r2/miniflare-R2BucketObject", readOnly: boolean) {
+  const folder = `${STATE}/v3/${kind}`;
   const files = readdirSync(folder).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
-  if (files.length !== 1) throw new Error(`Expected one local database, found ${files.length}`);
-  return new DatabaseSync(`${folder}/${files[0]}`, options);
+  if (files.length !== 1) throw new Error(`Expected one file in ${folder}, found ${files.length}`);
+  return new DatabaseSync(`${folder}/${files[0]}`, { readOnly, timeout: 5000 });
+}
+
+/** Change the local database directly, to set up a case that would be slow to reach. */
+export function execute(sql: string, ...params: SQLInputValue[]) {
+  const db = openStorage("d1/miniflare-D1DatabaseObject", false);
+  try {
+    db.prepare(sql).run(...params);
+  } finally {
+    db.close();
+  }
 }
 
 /** A second site, for checking that sites are kept apart. */
 export const OTHER_SITE = { key: "other-site", origin: "https://other.example" };
 
-function addOtherSite() {
-  const db = openDatabase({ readOnly: false });
-  db.prepare("INSERT INTO sites (id, name, public_key, origins, timezone) VALUES ('other', 'Other', ?, ?, 'Asia/Seoul')")
-    .run(OTHER_SITE.key, JSON.stringify([OTHER_SITE.origin]));
-  db.close();
-}
+const addOtherSite = () =>
+  execute(
+    "INSERT INTO sites (id, name, public_key, origins, timezone) VALUES ('other', 'Other', ?, ?, 'Asia/Seoul')",
+    OTHER_SITE.key, JSON.stringify([OTHER_SITE.origin]),
+  );
 
 /** Build both Workers and run them locally on empty storage. */
 export async function startPlatform({ sampleSite = false } = {}): Promise<Platform> {
@@ -87,9 +96,22 @@ export async function startPlatform({ sampleSite = false } = {}): Promise<Platfo
  * that shows it. Opened read-only, so it cannot disturb the running Workers.
  */
 export function query<Row = Record<string, unknown>>(sql: string, ...params: SQLInputValue[]): Row[] {
-  const db = openDatabase({ readOnly: true });
+  const db = openStorage("d1/miniflare-D1DatabaseObject", true);
   try {
     return db.prepare(sql).all(...params).map((row) => ({ ...row })) as Row[];
+  } finally {
+    db.close();
+  }
+}
+
+/** Every file in the local bucket whose key starts with `prefix`, in key order. */
+export function storedFiles(prefix: string): { key: string; body: Buffer }[] {
+  const db = openStorage("r2/miniflare-R2BucketObject", true);
+  try {
+    const rows = db.prepare("SELECT key, blob_id FROM _mf_objects ORDER BY key").all() as { key: string; blob_id: string }[];
+    return rows
+      .filter(({ key }) => key.startsWith(prefix))
+      .map(({ key, blob_id }) => ({ key, body: readFileSync(`${STATE}/v3/r2/retrace-replays/blobs/${blob_id}`) }));
   } finally {
     db.close();
   }
@@ -151,4 +173,10 @@ export const postBatch = (batch: unknown, origin = SAMPLE) =>
     method: "POST",
     body: typeof batch === "string" ? batch : JSON.stringify(batch),
     headers: { "content-type": "text/plain", origin },
+  });
+
+/** `path` is everything after the site key: session, page view, number and encoding. */
+export const postChunk = (path: string, body: BodyInit, site = { key: "sample-site", origin: SAMPLE }) =>
+  fetch(`${INGEST}/v1/replay/${site.key}/${path}`, {
+    method: "POST", body, headers: { "content-type": "text/plain", origin: site.origin },
   });
