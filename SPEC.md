@@ -178,7 +178,7 @@ Sites with a Content Security Policy must allow the ingest host in `script-src` 
 
 ### Startup
 
-1. Stop if the browser reports automation (`navigator.webdriver`).
+1. Stop if the browser reports automation (`navigator.webdriver`), or if the page is inside another page.
 2. Fetch the site config: consent mode, banner text, click events, masking rules. If this fails, collect nothing.
 3. Work out the consent state (section 5).
 4. Start whatever that state allows. Load the recorder only when replay is allowed.
@@ -198,7 +198,7 @@ Event names are at most 64 characters. Props are limited to 10 keys and 1 KB. Th
 
 ### Sessions and page views
 
-- **Session:** random 128-bit ID in `sessionStorage`. It ends after 30 minutes without activity. Each tab is its own session.
+- **Session:** random 128-bit ID in `sessionStorage`. It ends after 30 minutes without activity, and activity after that starts a new session and page view. Each tab is its own session, including one that starts with a copy of another tab's storage.
 - **Page view:** new random ID on each page load, including a page restored by the back button.
 - **Active time:** time while the page is visible and there was input in the last 30 seconds.
 
@@ -226,7 +226,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 - **Events:** JSON, sent every 10 seconds and when the page is hidden.
 - **Replay:** sent every 10 seconds or at 200 KB of raw data, compressed with `CompressionStream`.
 - **Leaving the page:** compression may not finish in time, so the last chunk goes uncompressed with `sendBeacon` if it is under 60 KB. Larger remainders are dropped.
-- **Failures:** retry network errors and 5xx responses three times with backoff. Stop on any 4xx.
+- **Failures:** retry network errors and 5xx responses three times, after 1, 4 and 15 seconds. Stop on any 4xx. If a chunk is lost, the next one starts with a new full snapshot.
 - Requests use `text/plain` to avoid a CORS preflight.
 
 ### Interaction capture

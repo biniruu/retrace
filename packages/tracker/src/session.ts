@@ -1,19 +1,35 @@
-import { cleanPath, type Session, sourceOf } from "@retrace/shared";
+import { cleanPath, type Session, SESSION_IDLE_MS, sourceOf } from "@retrace/shared";
 
-const KEY = "retrace";
+const KEY = "retrace-session";
+
+/**
+ * What this tab remembers. `isOpen` is true while a page is using it. A new or
+ * duplicated tab can start with a copy of another tab's storage: the copy says
+ * that it is in use, so the new tab starts its own session.
+ */
+type Saved = { session: Session; lastActive: number; isOpen: boolean };
 
 /** A session or page view ID: 128 random bits as hex. */
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-/** This tab's session, and whether this page started it. */
-export function openSession(): { session: Session; isNew: boolean } {
-  const saved = sessionStorage.getItem(KEY);
-  if (saved) return { session: JSON.parse(saved), isNew: false };
-  const session: Session = {
-    id: newId(), startedAt: Date.now(), entryPath: cleanPath(location.href), visitorId: null,
-    ...sourceOf(location.href, document.referrer),
-  };
-  sessionStorage.setItem(KEY, JSON.stringify(session));
-  return { session, isNew: true };
+const read = (): Saved | null => JSON.parse(sessionStorage.getItem(KEY) ?? "null");
+const write = (saved: Saved) => sessionStorage.setItem(KEY, JSON.stringify(saved));
+
+/** Continue this tab's session, or start one if there is none or it has ended. */
+export function openSession(allowedParams: string[]): { session: Session; isNew: boolean } {
+  const now = Date.now();
+  const saved = read();
+  const isNew = !saved || saved.isOpen || now - saved.lastActive >= SESSION_IDLE_MS;
+  const session: Session = isNew
+    ? {
+        id: newId(), startedAt: now, entryPath: cleanPath(location.href, allowedParams), visitorId: null,
+        ...sourceOf(location.href, document.referrer),
+      }
+    : saved.session;
+  write({ session, lastActive: now, isOpen: true });
+  return { session, isNew };
 }
+
+/** Remember when the visitor was last active, and whether this page still uses the session. */
+export const saveSession = (session: Session, lastActive: number, isOpen: boolean) => write({ session, lastActive, isOpen });

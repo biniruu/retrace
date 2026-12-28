@@ -1,44 +1,30 @@
-import { cleanPath, type EventBatch, sourceOf } from "@retrace/shared";
-import { newId, openSession } from "./session.ts";
-
-/** File name of the built recorder, filled in by build.ts. */
-declare const RECORDER_FILE: string;
-
-/** Send a batch of events. True once the server has accepted it. */
-async function sendEvents(host: string, batch: EventBatch): Promise<boolean> {
-  const res = await fetch(`${host}/v1/events`, {
-    method: "POST",
-    // Sent as text/plain, which needs no CORS preflight.
-    body: JSON.stringify(batch),
-    keepalive: true,
-    credentials: "omit",
-    // Even where the page's own policy would send its full address.
-    referrerPolicy: "strict-origin",
-  });
-  return res.ok;
-}
+import type { SiteConfig } from "@retrace/shared";
+import { safely } from "./safely.ts";
+import { openSession } from "./session.ts";
+import { startVisit, type Visit } from "./visit.ts";
 
 async function start(script: HTMLScriptElement) {
-  const site = script.dataset.site;
-  if (!site) return;
+  const { site } = script.dataset;
+  // A page inside another page shares its tab's storage, and would be counted twice.
+  if (!site || navigator.webdriver || window !== window.top) return;
   const host = new URL(script.src).origin;
-  const { session, isNew } = openSession();
-  const pageviewId = newId();
-  const accepted = await sendEvents(host, {
-    site,
-    viewport: innerWidth,
-    session,
-    events: [{
-      type: "pageview", id: pageviewId, startedAt: Date.now(), path: cleanPath(location.href), isEntry: isNew,
-      activeMs: 0, maxScrollPct: 0, docW: 0, docH: 0, ...sourceOf(location.href, document.referrer),
-    }],
-  });
-  // The server accepts chunks only for a session it already knows.
-  if (!accepted) return;
-  const recorder: typeof import("./recorder.ts") = await import(/* @vite-ignore */ `${host}/${RECORDER_FILE}`);
-  recorder.startRecorder(`${host}/v1/replay/${site}/${session.id}/${pageviewId}`);
+  const res = await fetch(`${host}/v1/config/${site}`, { credentials: "omit", referrerPolicy: "strict-origin" });
+  if (!res.ok) return;
+  const config: SiteConfig = await res.json();
+
+  let visit: Visit | undefined;
+  const begin = () => {
+    visit?.stop();
+    const { session, isNew } = openSession(config.allowedParams);
+    visit = startVisit({ host, site, config }, session, isNew, begin);
+  };
+  // The back button can bring back this same page, still loaded. That is a new page view.
+  window.addEventListener("pageshow", safely((event: PageTransitionEvent) => { if (event.persisted) begin(); }));
+  begin();
 }
 
-// Whatever goes wrong here must never reach the page it runs on.
+// Always there, so that a page can call it without checking what is allowed.
+Object.defineProperty(window, "retrace", { value: Object.freeze({}), configurable: true, enumerable: true });
+
 const script = document.currentScript;
-if (script instanceof HTMLScriptElement) start(script).catch(() => {});
+if (script instanceof HTMLScriptElement) safely(start)(script);

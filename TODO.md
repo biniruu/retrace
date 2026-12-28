@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.10
+**Next task: S10** (the owner's), then 1.14
 
 ## How to use this list
 
@@ -88,13 +88,13 @@ Can be done at any point.
 
 ### Tracker
 
-- [ ] **1.10 Safe startup:** stop for automation or when the config fails, catch every error, add only `window.retrace`. (§4)
+- [x] **1.10 Safe startup:** stop for automation or when the config fails, catch every error, add only `window.retrace`. (§4)
   - Check: browser tests with a failing config and a forced internal error show no requests, no uncaught errors and one new global.
-- [ ] **1.11 Sessions and page views:** 30-minute timeout, one session per tab, a new page view after the back button, active time. (§4)
+- [x] **1.11 Sessions and page views:** 30-minute timeout, one session per tab, a new page view after the back button, active time. (§4)
   - Check: browser tests with a controlled clock cover each rule.
-- [ ] **1.12 Sending:** every 10 seconds and when hidden, three retries with backoff, stop on 4xx, final uncompressed chunk under 60 KB. (§4)
+- [x] **1.12 Sending:** every 10 seconds and when hidden, three retries with backoff, stop on 4xx, final uncompressed chunk under 60 KB. (§4)
   - Check: browser tests with simulated 500, 404 and offline responses count the requests. Closing the page still delivers the last events.
-- [ ] **1.13 Recorder limits:** 200 KB raw per chunk, pause after 5 idle minutes, stop at 60 minutes or 20 MB. (§4)
+- [x] **1.13 Recorder limits:** 200 KB raw per chunk, pause after 5 idle minutes, stop at 60 minutes or 20 MB. (§4)
   - Check: controlled-clock tests show no chunks while idle, a new full snapshot on return, and nothing after a limit.
 - [ ] **1.14 Masking and blocking selectors** from the site config, plus `rr-mask` and `rr-block`. (§4)
   - Check: known text in masked and blocked elements appears in no decompressed chunk.

@@ -1,18 +1,32 @@
 import { record } from "@rrweb/record";
-import type { ChunkEncoding } from "@retrace/shared";
+import {
+  CHUNK_CHARS, type ChunkEncoding, RECORDING_IDLE_MS, RECORDING_MAX_MS, SEND_EVERY_MS, type SiteConfig,
+} from "@retrace/shared";
+import { onInput } from "./activity.ts";
+import { post } from "./post.ts";
+import { safely } from "./safely.ts";
 import { stringifyEvent } from "./scrub.ts";
 
-const SEND_EVERY_MS = 10_000;
-/** Raw size at which a chunk is sent early, to keep stored chunks small. */
-const CHUNK_BYTES = 200_000;
 /** Browsers refuse larger bodies from a page that is closing. */
 const BEACON_BYTES = 60_000;
 
+export type Recorder = {
+  /** Record and send nothing more. Resolves once nothing is on its way. */
+  stop(): Promise<void>;
+};
+
 /** Record the page and send it in chunks to `address`, which is everything before the chunk number. */
-export function startRecorder(address: string) {
+export function startRecorder(address: string, sessionStartedAt: number, config: SiteConfig): Recorder {
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const isStopped = () => signal.aborted;
   let events: string[] = [];
-  let length = 0;
+  let chars = 0;
   let seq = 0;
+  let lastInput = Date.now();
+  /** Ends the current recording. Missing while paused. */
+  let endRecording: (() => void) | undefined;
+  const onTheirWay = new Set<Promise<void>>();
 
   const chunkUrl = (encoding: ChunkEncoding) => `${address}/${seq}?enc=${encoding}`;
 
@@ -21,7 +35,7 @@ export function startRecorder(address: string) {
     if (events.length === 0) return null;
     const chunk = new Blob([`[${events.join(",")}]`], { type: "text/plain" });
     events = [];
-    length = 0;
+    chars = 0;
     return chunk;
   }
 
@@ -29,21 +43,22 @@ export function startRecorder(address: string) {
     // The number is taken before compressing, so chunks stay in order.
     const url = chunkUrl("gz");
     seq++;
-    const res = await fetch(url, {
-      method: "POST",
-      body: await new Response(chunk.stream().pipeThrough(new CompressionStream("gzip"))).blob(),
-      // A type that needs no CORS preflight.
-      headers: { "content-type": "text/plain" },
-      credentials: "omit",
-      referrerPolicy: "strict-origin",
-    });
-    // The server has refused: the session is unknown or a cap is reached.
-    if (res.status >= 400 && res.status < 500) stop();
+    const body = await new Response(chunk.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+    const outcome = await post(url, body, isStopped);
+    // The session is unknown, or a cap is reached.
+    if (outcome === "refused") stop();
+    // What follows a lost chunk makes no sense without a new start.
+    if (outcome === "failed" && endRecording && !isStopped()) record.takeFullSnapshot();
+  }
+
+  function track(sending: Promise<void>) {
+    const done = sending.catch(() => {}).finally(() => onTheirWay.delete(done));
+    onTheirWay.add(done);
   }
 
   function flush() {
     const chunk = take();
-    if (chunk) send(chunk).catch(() => {});
+    if (chunk) track(send(chunk));
   }
 
   /** The page may be closing, which leaves no time to compress. */
@@ -51,43 +66,68 @@ export function startRecorder(address: string) {
     const chunk = take();
     if (!chunk) return;
     if (chunk.size < BEACON_BYTES && navigator.sendBeacon(chunkUrl("json"), chunk)) seq++;
-    else send(chunk).catch(() => {});
+    else track(send(chunk));
   }
 
-  const onHide = () => {
-    if (document.visibilityState === "hidden") flushNow();
-  };
+  function beginRecording() {
+    endRecording = record({
+      emit: safely((event: unknown) => {
+        if (isStopped()) return;
+        const json = stringifyEvent(event, config.allowedParams);
+        events.push(json);
+        chars += json.length;
+        if (chars >= CHUNK_CHARS) flush();
+      }),
+      // `maskAllInputs` leaves hidden and file inputs readable. Naming the tags
+      // instead covers every type.
+      maskInputOptions: { input: true, textarea: true, select: true } as object,
+      maskTextClass: "rr-mask",
+      // Text the visitor types straight into the page, and a textarea's first text.
+      maskTextSelector: "textarea, [contenteditable]:not([contenteditable='false' i])",
+      blockClass: "rr-block",
+      recordCanvas: false,
+      recordCrossOriginIframes: false,
+      collectFonts: false,
+      sampling: { mousemove: 50, scroll: 150, input: "last" },
+      // Swallow errors from the page's own functions that rrweb wraps.
+      errorHandler: () => true,
+    });
+  }
 
-  const stopRecording = record({
-    emit(event) {
-      const json = stringifyEvent(event);
-      events.push(json);
-      length += json.length;
-      if (length >= CHUNK_BYTES) flush();
-    },
-    // `maskAllInputs` leaves hidden and file inputs readable. Naming the tags
-    // instead covers every type.
-    maskInputOptions: { input: true, textarea: true, select: true } as object,
-    maskTextClass: "rr-mask",
-    // Text the visitor types straight into the page, and a textarea's first text.
-    maskTextSelector: "textarea, [contenteditable]:not([contenteditable='false' i])",
-    blockClass: "rr-block",
-    recordCanvas: false,
-    recordCrossOriginIframes: false,
-    collectFonts: false,
-    sampling: { mousemove: 50, scroll: 150, input: "last" },
-    // Swallow errors from the page's own functions that rrweb wraps.
-    errorHandler: () => true,
-  });
-  const timer = setInterval(flush, SEND_EVERY_MS);
-  document.addEventListener("visibilitychange", onHide);
-  window.addEventListener("pagehide", flushNow);
+  function pause() {
+    flush();
+    endRecording?.();
+    endRecording = undefined;
+  }
 
-  function stop() {
-    stopRecording?.();
+  async function stop() {
+    listeners.abort();
     clearInterval(timer);
-    document.removeEventListener("visibilitychange", onHide);
-    window.removeEventListener("pagehide", flushNow);
+    clearTimeout(limit);
+    endRecording?.();
+    endRecording = undefined;
     events = [];
+    await Promise.all(onTheirWay);
   }
+
+  const timer = setInterval(safely(() => {
+    if (Date.now() - lastInput >= RECORDING_IDLE_MS) pause();
+    else flush();
+  }), SEND_EVERY_MS);
+  const limit = setTimeout(safely(() => {
+    pause();
+    stop();
+  }), Math.max(0, sessionStartedAt + RECORDING_MAX_MS - Date.now()));
+  onInput(safely(() => {
+    lastInput = Date.now();
+    // Starts with a new full snapshot.
+    if (!endRecording) beginRecording();
+  }), signal);
+  document.addEventListener("visibilitychange", safely(() => {
+    if (document.visibilityState === "hidden") flushNow();
+  }), { signal });
+  window.addEventListener("pagehide", safely(flushNow), { signal });
+  if (Date.now() - sessionStartedAt < RECORDING_MAX_MS) beginRecording();
+
+  return { stop };
 }
