@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import {
-  browserOf, cleanPath, DAY_MS, dayIn, deviceOf, type EventBatch, isBot, MAX_EVENTS_BYTES, parseBatch, systemOf, type TrackerEvent,
+  browserOf, cleanPath, DAY_MS, dayIn, deviceOf, type EventBatch, isBot, MAX_EVENTS_BYTES, parseBatch, QUICK_BACK_MS, systemOf, type TrackerEvent,
 } from "@retrace/shared";
 import { bodySize, reply } from "./http.ts";
 import { findSite, type Site } from "./sites.ts";
@@ -34,10 +34,12 @@ const upsertPageview = `
   WHERE site_id = excluded.site_id AND (session_id IS NULL OR session_id IS excluded.session_id)`;
 
 const insertClick = `
-  INSERT OR IGNORE INTO clicks
+  INSERT INTO clicks
     (id, site_id, session_id, pageview_id, path, ts, device, selector, rel_x, rel_y, page_x_pct, page_y, is_rage, is_dead)
   SELECT ?1, site_id, session_id, id, path, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
-  FROM pageviews WHERE id = ?2 AND session_id = ?3 AND site_id = ?4`;
+  FROM pageviews WHERE id = ?2 AND session_id = ?3 AND site_id = ?4
+  ON CONFLICT (id) DO UPDATE SET is_dead = 1
+  WHERE excluded.is_dead AND NOT is_dead AND session_id = excluded.session_id AND site_id = excluded.site_id`;
 
 const upsertMoves = `
   INSERT INTO move_grids (pageview_id, site_id, path, device, local_day, cells, samples)
@@ -63,7 +65,14 @@ const updateSession = `
     exit_path = COALESCE(
       (SELECT path FROM pageviews WHERE session_id = ?1 ORDER BY started_at DESC, id LIMIT 1), exit_path),
     rage_count = (SELECT COUNT(*) FROM clicks WHERE session_id = ?1 AND is_rage),
-    dead_count = (SELECT COUNT(*) FROM clicks WHERE session_id = ?1 AND is_dead)
+    dead_count = (SELECT COUNT(*) FROM clicks WHERE session_id = ?1 AND is_dead),
+    -- The same rule as quickBacks() in packages/shared/src/signals.ts.
+    quick_back_count = (
+      SELECT COUNT(*) FROM (
+        SELECT path, LAG(path) OVER visit AS last_path, LAG(active_ms) OVER visit AS last_active,
+          LAG(path, 2) OVER visit AS path_before
+        FROM pageviews WHERE session_id = ?1 WINDOW visit AS (ORDER BY started_at, id))
+      WHERE path = path_before AND path <> last_path AND last_active < ${QUICK_BACK_MS})
   FROM (
     SELECT COUNT(*) AS pageviews, COALESCE(SUM(active_ms), 0) AS active,
       COALESCE(MAX(started_at + active_ms), 0) AS last_seen
