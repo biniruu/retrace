@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 3.1
+**Next task: S10** (the owner's), then 4.1
 
 ## How to use this list
 
@@ -188,21 +188,21 @@ Can be done at any point.
 
 **Done when** scripted clicks appear on the right elements at all three device sizes.
 
-- [ ] **3.1 Heatmap API** for clicks, movement and scroll by page, device and date. (§8)
+- [x] **3.1 Heatmap API** for clicks, movement and scroll by page, device and date. (§8)
   - Check: Worker tests compare each result with a small dataset counted by hand.
-- [ ] **3.2 Background:** newest matching snapshot that still has a replay, in an iframe without script permission. (§8, §9)
+- [x] **3.2 Background:** newest matching snapshot that still has a replay, in an iframe without script permission. (§8, §9)
   - Check: the right snapshot is chosen, a script inside it does not run, and a page with no snapshot shows a clear message.
-- [ ] **3.3 Click view:** place by selector, fall back to page position, and show how many used the fallback. (§8)
+- [x] **3.3 Click view:** place by selector, fall back to page position, and show how many used the fallback. (§8)
   - Check: with one element removed from the snapshot, its clicks use the fallback and the count is right.
-- [ ] **3.4 Click details:** count and share for a selected element; rage or dead clicks alone. (§8)
+- [x] **3.4 Click details:** count and share for a selected element; rage or dead clicks alone. (§8)
   - Check: figures match the hand count.
-- [ ] **3.5 Movement view.** (§8)
+- [x] **3.5 Movement view.** (§8)
   - Check: two known grids add up to the expected cells.
-- [ ] **3.6 Scroll view:** share reaching each depth, with the average first screen marked. (§8)
+- [x] **3.6 Scroll view:** share reaching each depth, with the average first screen marked. (§8)
   - Check: page views at 25, 50 and 100% give the expected curve.
-- [ ] **3.7 Small-sample notice** below 30 page views. (§8)
+- [x] **3.7 Small-sample notice** below 30 page views. (§8)
   - Check: shown at 29, hidden at 30.
-- [ ] **3.8 Milestone check.**
+- [x] **3.8 Milestone check.**
   - Check: scripted clicks at mobile, tablet and desktop widths appear on the clicked elements, in only the matching device view.
 
 ---

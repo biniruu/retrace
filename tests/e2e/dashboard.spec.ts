@@ -123,12 +123,8 @@ test("a site added in the browser accepts a visit that uses its snippet", async 
     const [stored] = query("SELECT name, banner, consent_mode FROM sites WHERE public_key = ?", key);
     expect(stored).toMatchObject({ name: "Renamed here", consent_mode: "record", banner: expect.stringContaining("#aa3300") });
 
-    // The local database can be busy for a moment, and then it takes another press.
-    await expect(async () => {
-      const archive = page.getByRole("button", { name: "Save and archive" });
-      if (await archive.isVisible()) await archive.click();
-      await expect(row).toContainText("(archived)", { timeout: 2000 });
-    }).toPass();
+    await page.getByRole("button", { name: "Save and archive" }).click();
+    await expect(row).toContainText("(archived)");
   } finally {
     site.close();
   }

@@ -9,7 +9,7 @@ const session = { id, startedAt: 1, entryPath: "/", visitorId: null, ...source }
 /** For each type: a valid event, and one value too large for each limited field. */
 const types = {
   pageview: {
-    valid: { type: "pageview", id, startedAt: 1, path: "/a", isEntry: true, activeMs: 0, maxScrollPct: 40, docW: 1280, docH: 900.5, ...source },
+    valid: { type: "pageview", id, startedAt: 1, path: "/a", isEntry: true, activeMs: 0, maxScrollPct: 40, docW: 1280, docH: 900.5, viewH: 600, ...source },
     oversized: { path: `/${"a".repeat(2048)}`, maxScrollPct: 101, activeMs: 86_400_001, docH: 1e7, referrerHost: "a".repeat(256), utmSource: "a".repeat(201) },
   },
   click: {

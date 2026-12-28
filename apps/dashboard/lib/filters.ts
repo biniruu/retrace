@@ -4,7 +4,7 @@ import { type Range, readRange, Refusal } from "./refusal";
 
 export type SessionFilter = Range & { conditions: string[]; values: (string | number)[] };
 
-const DEVICES = ["mobile", "tablet", "desktop"];
+export const DEVICES = ["mobile", "tablet", "desktop"];
 /** Shown for visits without a referrer. */
 export const NO_REFERRER = "none";
 

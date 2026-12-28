@@ -43,6 +43,7 @@ export type PageviewEvent = Source & {
   maxScrollPct: number;
   docW: number;
   docH: number;
+  viewH: number;
 };
 
 /** Never holds the element's text or value. */
@@ -135,7 +136,7 @@ const parseSession = shape<Session>({
 const parsers: { [Type in TrackerEvent["type"]]: (value: unknown) => Extract<TrackerEvent, { type: Type }> | null } = {
   pageview: shape<PageviewEvent>({
     type: oneOf("pageview"), id: isId, startedAt: isTime, path: isPath, isEntry: isBoolean,
-    activeMs: integerIn(0, 86_400_000), maxScrollPct: integerIn(0, 100), docW: isPixels, docH: isPixels, ...source,
+    activeMs: integerIn(0, 86_400_000), maxScrollPct: integerIn(0, 100), docW: isPixels, docH: isPixels, viewH: isPixels, ...source,
   }),
   click: shape<ClickEvent>({
     type: oneOf("click"), id: isId, pageviewId: isId, ts: isTime, selector: textUpTo(MAX_SELECTOR_LENGTH),

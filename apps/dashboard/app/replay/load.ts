@@ -1,7 +1,7 @@
 import type { Chunk, SessionDetails } from "../../lib/session-types";
 import { joinChunks, type Part, type ReplayEvent } from "./timeline";
 
-async function loadChunk(sessionId: string, { pageviewId, seq }: Chunk, signal: AbortSignal): Promise<ReplayEvent[]> {
+export async function loadChunk(sessionId: string, { pageviewId, seq }: Chunk, signal: AbortSignal): Promise<ReplayEvent[]> {
   const res = await fetch(`/api/sessions/${sessionId}/chunks/${pageviewId}/${seq}`, { signal });
   if (!res.ok || !res.body) throw new Error(`Error ${res.status}`);
   if (res.headers.get("content-type") !== "application/gzip") return res.json();

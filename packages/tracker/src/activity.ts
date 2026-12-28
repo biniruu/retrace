@@ -20,6 +20,7 @@ export function measurePage(signal: AbortSignal) {
   let maxScrollPct = 0;
   let docW = 0;
   let docH = 0;
+  let viewH = 0;
 
   /** Count the time since the last call, up to the point where the visitor went quiet. */
   function countTime() {
@@ -32,6 +33,7 @@ export function measurePage(signal: AbortSignal) {
     const { scrollWidth, scrollHeight } = document.documentElement;
     docW = Math.max(docW, scrollWidth);
     docH = Math.max(docH, scrollHeight);
+    viewH ||= window.innerHeight;
     const seen = Math.round(((window.scrollY + window.innerHeight) / scrollHeight) * 100);
     maxScrollPct = Math.max(maxScrollPct, Math.min(100, seen) || 0);
   }
@@ -51,7 +53,7 @@ export function measurePage(signal: AbortSignal) {
     totals() {
       countTime();
       measure();
-      return { activeMs: Math.round(activeMs), maxScrollPct, docW, docH };
+      return { activeMs: Math.round(activeMs), maxScrollPct, docW, docH, viewH };
     },
   };
 }

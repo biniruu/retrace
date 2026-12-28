@@ -21,8 +21,8 @@ const insertSession = `
 const upsertPageview = `
   INSERT INTO pageviews
     (id, site_id, session_id, path, started_at, local_day, is_entry,
-     referrer_host, utm_source, utm_medium, utm_campaign, country, device, active_ms, max_scroll_pct, doc_w, doc_h)
-  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17
+     referrer_host, utm_source, utm_medium, utm_campaign, country, device, active_ms, max_scroll_pct, doc_w, doc_h, view_h)
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18
   WHERE ?3 IS NULL OR EXISTS (SELECT 1 FROM sessions WHERE id = ?3 AND site_id = ?2)
   ON CONFLICT (id) DO UPDATE SET
     session_id = COALESCE(session_id, excluded.session_id),
@@ -30,7 +30,8 @@ const upsertPageview = `
     active_ms = MAX(active_ms, excluded.active_ms),
     max_scroll_pct = MAX(max_scroll_pct, excluded.max_scroll_pct),
     doc_w = MAX(doc_w, excluded.doc_w),
-    doc_h = MAX(doc_h, excluded.doc_h)
+    doc_h = MAX(doc_h, excluded.doc_h),
+    view_h = MAX(view_h, excluded.view_h)
   WHERE site_id = excluded.site_id AND (session_id IS NULL OR session_id IS excluded.session_id)`;
 
 const insertClick = `
@@ -108,7 +109,7 @@ function statements(batch: EventBatch, site: Site, request: Request): D1Prepared
         return sql(
           upsertPageview, event.id, site.id, sessionId, clean(event.path), ms, localDay(ms), Number(event.isEntry),
           event.referrerHost, event.utmSource, event.utmMedium, event.utmCampaign, country, device,
-          event.activeMs, event.maxScrollPct, event.docW, event.docH,
+          event.activeMs, event.maxScrollPct, event.docW, event.docH, event.viewH,
         );
       }
       case "click":

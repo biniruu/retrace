@@ -153,7 +153,7 @@ test("every event type is stored in its own table", async () => {
   assert.deepEqual(query("SELECT * FROM pageviews WHERE session_id = ?", id), [{
     id: pageview.id, site_id: "sample", session_id: id, path: "/ferns", started_at: startedAt, local_day: day, is_entry: 1,
     referrer_host: "search.example", utm_source: "news", utm_medium: "email", utm_campaign: "spring", country,
-    device: "mobile", active_ms: 4000, max_scroll_pct: 60, doc_w: 1280, doc_h: 2000, has_snapshot: 0,
+    device: "mobile", active_ms: 4000, max_scroll_pct: 60, doc_w: 1280, doc_h: 2000, view_h: 720, has_snapshot: 0,
   }]);
   assert.deepEqual(query("SELECT * FROM clicks WHERE session_id = ?", id), [{
     id: click.id, site_id: "sample", session_id: id, pageview_id: pageview.id, path: "/ferns", ts: click.ts,

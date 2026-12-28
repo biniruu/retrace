@@ -8,7 +8,7 @@ export function countPage({ host, site, config }: Place, pageviewId: string) {
     site, viewport: window.innerWidth, session: null,
     events: [{
       type: "pageview", id: pageviewId, startedAt: Date.now(), path: cleanPath(location.href, config.allowedParams),
-      isEntry: !cameFromInside(location.href, document.referrer), activeMs: 0, maxScrollPct: 0, docW: 0, docH: 0,
+      isEntry: !cameFromInside(location.href, document.referrer), activeMs: 0, maxScrollPct: 0, docW: 0, docH: 0, viewH: 0,
       ...sourceOf(location.href, document.referrer),
     }],
   };

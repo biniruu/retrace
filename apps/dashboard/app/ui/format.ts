@@ -9,6 +9,9 @@ export function formatBytes(bytes: number): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: value < 10 && power > 0 ? 1 : 0 })} ${units[power]}`;
 }
 
+/** A number with its noun, as in "1 click" and "1,200 clicks". */
+export const formatCount = (count: number, noun: string) => `${count.toLocaleString()} ${noun}${count === 1 ? "" : "s"}`;
+
 /** Minutes and seconds, as in 4:05. */
 export function formatDuration(ms: number): string {
   const seconds = Math.round(ms / 1000);
