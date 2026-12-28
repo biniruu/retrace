@@ -8,7 +8,7 @@ import { safely } from "./safely.ts";
 import { stringifyEvent } from "./scrub.ts";
 
 /** Browsers refuse larger bodies from a page that is closing. */
-const BEACON_BYTES = 60_000;
+const LAST_BYTES = 60_000;
 
 export type Recorder = {
   /** Record and send nothing more. The promise resolves once nothing is on its way, and is missing if nothing is. */
@@ -57,12 +57,14 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     return chunk;
   }
 
-  async function send(chunk: Blob) {
+  /** `isLast` when the page may be closing, which leaves no time to compress. */
+  async function send(chunk: Blob, isLast = false) {
     // The number is taken before compressing, so chunks stay in order.
-    const url = chunkUrl("gz");
+    const url = chunkUrl(isLast ? "json" : "gz");
     seq++;
-    const body = await new Response(chunk.stream().pipeThrough(new CompressionStream("gzip"))).blob();
-    const outcome = await post(url, body, isStopped);
+    const body = isLast ? chunk : await new Response(chunk.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+    // Not `sendBeacon`: a page that is only hidden, and not closed, can try again.
+    const outcome = await post(url, body, isStopped, isLast);
     // The session is unknown, or a cap is reached.
     if (outcome === "refused") stop();
     // What follows a lost chunk makes no sense without a new start.
@@ -79,12 +81,9 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     if (chunk) track(send(chunk));
   }
 
-  /** The page may be closing, which leaves no time to compress. */
   function flushNow() {
     const chunk = take();
-    if (!chunk) return;
-    if (chunk.size < BEACON_BYTES && navigator.sendBeacon(chunkUrl("json"), chunk)) seq++;
-    else track(send(chunk));
+    if (chunk) track(send(chunk, chunk.size < LAST_BYTES));
   }
 
   function beginRecording() {
@@ -145,7 +144,12 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     if (document.visibilityState === "hidden") flushNow();
   }), { signal });
   window.addEventListener("pagehide", safely(flushNow), { signal });
-  if (Date.now() - sessionStartedAt < RECORDING_MAX_MS) beginRecording();
+  // The first snapshot reads the whole page, so it waits until the browser has
+  // nothing better to do. Safari cannot say when that is.
+  const whenIdle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
+  if (Date.now() - sessionStartedAt < RECORDING_MAX_MS) {
+    whenIdle(safely(() => { if (!isStopped() && !endRecording) beginRecording(); }), { timeout: 1000 });
+  }
 
   return { stop };
 }

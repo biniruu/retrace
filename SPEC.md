@@ -216,6 +216,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 | `recordCanvas`, `recordCrossOriginIframes`, `collectFonts` | `false` |
 | `sampling` | Mouse movement every 50 ms, scroll every 150 ms, last input value only |
 
+- The first snapshot waits until the browser is idle, for a second at most, because it reads the whole page at once.
 - Every address inside rrweb events is scrubbed before buffering, using the URL rules in section 5. That includes addresses of images, fonts and style sheets, because they can carry the page's own address. An image that needs its query string is therefore missing or full size in a replay.
 - The same step masks a field's original value, which rrweb keeps if the visitor has emptied the field.
 - Recording pauses after 5 minutes without activity and resumes with a new full snapshot.
@@ -225,7 +226,8 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 
 - **Events:** JSON, sent every 10 seconds and when the page is hidden.
 - **Replay:** sent every 10 seconds or at 200 KB of raw data, compressed with `CompressionStream`.
-- **Leaving the page:** compression may not finish in time, so the last chunk goes uncompressed with `sendBeacon` if it is under 60 KB. Larger remainders are dropped.
+- **Leaving the page:** compression may not finish in time, so the last chunk goes uncompressed with `keepalive` if it is under 60 KB. Larger remainders are dropped. A page that was only hidden tries again if this fails.
+- **On its way when the visitor leaves:** requests up to 20 KB may finish after the page has closed. Otherwise the browser cancels them, and a replay with a missing chunk is broken from there on.
 - **Failures:** retry network errors and 5xx responses three times, after 1, 4 and 15 seconds. Stop on any 4xx. If a chunk is lost, the next one starts with a new full snapshot.
 - Requests use `text/plain` to avoid a CORS preflight.
 
@@ -250,7 +252,7 @@ Thresholds live in `packages/shared` so they can be tuned.
 
 ### Size budget
 
-Core script: 10 KB gzipped at most, enforced in CI. The recorder loads separately and must not delay page rendering. Its size is recorded in milestone 1, and CI then fails on growth above 10%.
+Core script: 10 KB gzipped at most, enforced in CI; it is 5.3 KB. The recorder loads separately and must not delay page rendering. It is 23.9 KB gzipped, and CI fails on growth above 10%.
 
 ## 5. Consent and privacy
 

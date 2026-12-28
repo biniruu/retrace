@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import type { Banner, ConsentMode } from "../../packages/shared/src/index.ts";
 import { SAMPLE } from "../../scripts/local.ts";
 import { query, storedFiles } from "../harness.ts";
-import { changePage, chunksOf, expect, test, visit, withConfig } from "./visit.ts";
+import { changePage, chunksOf, expect, sendNow, test, visit, withConfig } from "./visit.ts";
 
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
@@ -68,8 +68,11 @@ test.describe("what each mode sends", () => {
     await expect(banner(page)).toBeVisible();
     await expect.poll(() => sent.batches().length).toBeGreaterThan(0);
     expect(await deviceStorage(page)).toEqual(["retrace-session"]);
+    await expect(async () => {
+      await sendNow(page);
+      expect(sent.paths()).toContain("replay");
+    }).toPass();
     await useAndLeave(page);
-    expect(sent.paths()).toContain("replay");
     for (const batch of sent.batches()) expect(batch.session).toMatchObject({ visitorId: null });
   });
 
@@ -97,12 +100,15 @@ test.describe("what each mode sends", () => {
       await expect(banner(page)).toHaveCount(0);
       await expect.poll(() => sent.batches().at(-1)?.session?.visitorId).toMatch(/^[0-9a-f]{32}$/);
       const { id, visitorId } = sent.batches().at(-1).session;
+      await expect(async () => {
+        await sendNow(page);
+        expect(chunksOf(id).length).toBeGreaterThan(0);
+      }).toPass();
       await useAndLeave(page);
-      await expect.poll(() => chunksOf(id).length).toBeGreaterThan(0);
       // This page view is counted once, even if it was first counted anonymously.
+      await expect.poll(() => query("SELECT name FROM events WHERE session_id = ?", id)).toEqual([{ name: "used" }]);
       expect(query("SELECT visitor_id, pageview_count FROM sessions WHERE id = ?", id)).toEqual([{ visitor_id: visitorId, pageview_count: 1 }]);
       expect(new Set(sent.batches().map((batch) => batch.events[0].id)).size).toBe(1);
-      expect(query("SELECT name FROM events WHERE session_id = ?", id)).toEqual([{ name: "used" }]);
     });
 
     test(`${mode}: ${mode === "split" ? "only anonymous page counts" : "nothing"} on the pages after declining`, async ({ visitor }) => {
@@ -322,13 +328,16 @@ test.describe("a change of mind", () => {
     const sessionId = await visit(page);
     await button(page, "Accept").click();
     await page.getByText("Ferns like shade").click();
-    await page.evaluate(() => dispatchEvent(new Event("pagehide")));
-    await expect.poll(() => traces(sessionId).length).toBeGreaterThan(3);
+    await expect(async () => {
+      await sendNow(page);
+      expect(traces(sessionId).length).toBeGreaterThan(3);
+    }).toPass();
 
     await consent(page, "open");
     await button(page, "Decline").click();
     await expect.poll(() => traces(sessionId)).toEqual([]);
-    expect(await deviceStorage(page)).toEqual(["retrace-choice"]);
+    // Until the server has confirmed it.
+    await expect.poll(() => deviceStorage(page)).toEqual(["retrace-choice"]);
     const paths = sent.paths();
     expect(paths.at(-1)).toBe("forget");
     await useAndLeave(page);

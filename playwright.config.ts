@@ -6,13 +6,20 @@ export default defineConfig({
   // They share the servers and the database, so each test looks only at its own visits.
   fullyParallel: true,
   workers: 3,
-  timeout: 15_000,
+  timeout: 30_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
-  use: {
-    browserName: "chromium",
-    // The ingest Worker refuses bots, and "HeadlessChrome" is one. Playwright's
-    // own setting for this does not reach what a page sends while it closes.
-    launchOptions: { args: [`--user-agent=${devices["Desktop Chrome"].userAgent}`] },
-  },
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        browserName: "chromium",
+        // The ingest Worker refuses bots, and "HeadlessChrome" is one. Playwright's
+        // own setting for this does not reach what a page sends while it closes.
+        launchOptions: { args: [`--user-agent=${devices["Desktop Chrome"].userAgent}`] },
+      },
+    },
+    { name: "firefox", use: { browserName: "firefox" } },
+    { name: "webkit", use: { browserName: "webkit" } },
+  ],
 });

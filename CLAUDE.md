@@ -49,7 +49,7 @@ A pull request **needs the owner's review** if it touches any of these, or if th
 | `pnpm typecheck` | Safe to run alongside the tests |
 | `pnpm test` | Builds and runs both Workers locally |
 | `pnpm test:unit` | Shared rules and tracker logic, with no servers; safe to run alongside anything |
-| `pnpm test:e2e` | Browser tests (Playwright, Chromium) against both built Workers and the sample site |
+| `pnpm test:e2e` | Browser tests (Playwright: Chromium, Firefox and WebKit) against both built Workers and the sample site |
 | `pnpm measure` | Local CPU only; local figures hid the server-rendering problem, so confirm on Cloudflare |
 
 `test`, `test:e2e` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` and `test:e2e` also use 3004, and `test` uses 3000). Never run any two of the four together, or any but `dev` during a deploy build.

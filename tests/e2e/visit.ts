@@ -53,13 +53,13 @@ export async function changePage<Value>(page: Page, change: (value: Value) => vo
 /** Open a page of the sample site and wait until its page view is accepted. Returns the session ID. */
 export async function visit(page: Page, path = "/"): Promise<string> {
   // Only once the page before this one has gone, because it may still be sending.
-  const accepted = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame())
-    .then(() => page.waitForRequest((req) => req.url().endsWith("/v1/events")))
-    .then((req) => req.response());
+  const nextBatch = () => page.waitForRequest((req) => req.url().endsWith("/v1/events"));
+  const first = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()).then(nextBatch);
   await page.goto(`${SAMPLE}${path}`);
-  const response = (await accepted)!;
-  expect(response.status()).toBe(204);
-  return response.request().postDataJSON().session.id;
+  let request = await first;
+  // The local database can be busy for a moment. The tracker then tries again.
+  while ((await request.response())?.status() !== 204) request = await nextBatch();
+  return request.postDataJSON().session.id;
 }
 
 export const pageviewsOf = (sessionId: string) =>
@@ -71,12 +71,14 @@ export const chunksOf = (sessionId: string) =>
     key, text: (key.endsWith(".gz") ? gunzipSync(body) : body).toString(),
   }));
 
+/** Have the tracker send what it has, as it does when a page closes. */
+export const sendNow = (page: Page) => page.evaluate(() => dispatchEvent(new Event("pagehide")));
+
 /** Open a page as `visit` does, and wait until the recorder has sent the page's first snapshot. */
 export async function recordedVisit(page: Page, path = "/"): Promise<string> {
   const sessionId = await visit(page, path);
   await expect(async () => {
-    // Makes the recorder send what it has, as it does when a page closes.
-    await page.evaluate(() => dispatchEvent(new Event("pagehide")));
+    await sendNow(page);
     expect(chunksOf(sessionId).length).toBeGreaterThan(0);
   }).toPass();
   return sessionId;
