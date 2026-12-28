@@ -6,7 +6,7 @@ import { measurePage, onInput } from "./activity.ts";
 import { type NewEvent, watchClicks, watchMovement } from "./interactions.ts";
 import { post } from "./post.ts";
 import type { Recorder } from "./recorder.ts";
-import { newId, saveSession } from "./session.ts";
+import { saveSession } from "./session.ts";
 import { safely } from "./safely.ts";
 
 /** File name of the built recorder, filled in by build.ts. */
@@ -22,26 +22,32 @@ export type Place = { host: string; site: string; config: SiteConfig };
 export type Visit = {
   /** Send an event with the next batch. */
   add(event: NewEvent): void;
-  /** Send nothing more. Resolves once nothing is on its way. */
-  stop(): Promise<void>;
+  /** Link the session to a visitor ID, or to none. */
+  identify(visitorId: string | null): void;
+  readonly sessionId: string;
+  /** Send nothing more. The promise resolves once nothing is on its way, and is missing if nothing is. */
+  stop(): Promise<unknown> | null;
 };
 
 /**
  * Follow one page view, from now until it is stopped. `restart` is called when
  * the visitor returns after so long that a new session has to begin.
  */
-export function startVisit(place: Place, session: Session, isEntry: boolean, restart: () => void): Visit {
+export function startVisit(
+  place: Place, { session, isNew }: { session: Session; isNew: boolean }, pageviewId: string, restart: () => void,
+): Visit {
   const { host, site, config } = place;
   const listeners = new AbortController();
   const { signal } = listeners;
   const isStopped = () => signal.aborted;
   const page = measurePage(signal);
   const pageview = {
-    type: "pageview", id: newId(), startedAt: Date.now(), path: cleanPath(location.href, config.allowedParams), isEntry,
+    type: "pageview", id: pageviewId, startedAt: Date.now(), path: cleanPath(location.href, config.allowedParams), isEntry: isNew,
     ...sourceOf(location.href, document.referrer),
   } as const;
 
   let waiting: TrackerEvent[] = [];
+  /** What was new in the last batch, as text. */
   let sentTotals = "";
   let sentSamples = 0;
   const movement = watchMovement(signal);
@@ -56,7 +62,7 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
   /** What is new since the last batch. Each one repeats the page view, so any batch can stand alone. */
   function nextBatch(): EventBatch | null {
     const totals = page.totals();
-    const totalsNow = JSON.stringify(totals);
+    const totalsNow = JSON.stringify([totals, session.visitorId]);
     const cells = movement();
     const samples = cells.reduce((sum, value, i) => (i % 2 === 1 ? sum + value : sum), 0);
     if (waiting.length === 0 && totalsNow === sentTotals && samples === sentSamples) return null;
@@ -110,11 +116,12 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
     if (!isStopped() && waiting.length < MAX_WAITING) waiting.push({ ...event, pageviewId: pageview.id });
   }
 
-  async function stop() {
+  function stop() {
     clearInterval(timer);
     listeners.abort();
     waiting = [];
-    await Promise.all([...onTheirWay, recorder?.stop()]);
+    const recording = recorder?.stop();
+    return onTheirWay.size > 0 || recording ? Promise.all([...onTheirWay, recording]) : null;
   }
 
   watchClicks(config.clickEvents, add, signal);
@@ -133,5 +140,11 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
   const timer = setInterval(safely(() => flush()), SEND_EVERY_MS);
   flush();
 
-  return { add, stop };
+  function identify(visitorId: string | null) {
+    if (session.visitorId === visitorId) return;
+    session.visitorId = visitorId;
+    flush();
+  }
+
+  return { add, identify, sessionId: session.id, stop };
 }

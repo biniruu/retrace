@@ -32,11 +32,17 @@ export function cleanPath(address: string, allowed: readonly string[] = []): str
 
 const siteHost = (url: URL) => url.host.replace(/^www\./, "");
 
+/** Whether a page was reached from another page of the same site. */
+export function cameFromInside(address: string, referrer: string): boolean {
+  const [page, from] = [parse(address), parse(referrer)];
+  return page !== null && from !== null && siteHost(page) === siteHost(from);
+}
+
 /** Where a visitor came from: the host of another site, and the campaign parameters. */
 export function sourceOf(address: string, referrer: string): Source {
   const page = parse(address);
   const from = parse(referrer);
-  const isExternal = from && /^https?:$/.test(from.protocol) && (!page || siteHost(from) !== siteHost(page));
+  const isExternal = from && /^https?:$/.test(from.protocol) && !cameFromInside(address, referrer);
   const utm = (name: string) => page?.searchParams.get(name)?.trim().slice(0, MAX_UTM_LENGTH) || null;
   return {
     referrerHost: isExternal ? from.host.slice(0, 255) : null,

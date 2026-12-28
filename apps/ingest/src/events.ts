@@ -10,7 +10,8 @@ const DAY_MS = 86_400_000;
 // Every statement below gives the same result when a batch arrives twice, late
 // or out of order: rows are inserted once, totals only grow, and the session's
 // own totals are counted again. Each checks the site as well as the ID, so that
-// nothing is added to another site's visit.
+// nothing is added to another site's visit. A page view that was first counted
+// anonymously joins the session that starts when its visitor accepts.
 
 const insertSession = `
   INSERT OR IGNORE INTO sessions
@@ -25,11 +26,13 @@ const upsertPageview = `
   SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17
   WHERE ?3 IS NULL OR EXISTS (SELECT 1 FROM sessions WHERE id = ?3 AND site_id = ?2)
   ON CONFLICT (id) DO UPDATE SET
+    session_id = COALESCE(session_id, excluded.session_id),
+    is_entry = MAX(is_entry, excluded.is_entry),
     active_ms = MAX(active_ms, excluded.active_ms),
     max_scroll_pct = MAX(max_scroll_pct, excluded.max_scroll_pct),
     doc_w = MAX(doc_w, excluded.doc_w),
     doc_h = MAX(doc_h, excluded.doc_h)
-  WHERE site_id = excluded.site_id AND session_id IS excluded.session_id`;
+  WHERE site_id = excluded.site_id AND (session_id IS NULL OR session_id IS excluded.session_id)`;
 
 const insertClick = `
   INSERT OR IGNORE INTO clicks

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanAddresses, cleanPath, sourceOf } from "../../packages/shared/src/index.ts";
+import { cameFromInside, cleanAddresses, cleanPath, sourceOf } from "../../packages/shared/src/index.ts";
 
 test("a page address is reduced to its path", () => {
   const cases: [string, string][] = [
@@ -60,6 +60,8 @@ test("only the host of another site is kept from a referrer", () => {
     ["not an address", null],
   ];
   for (const [referrer, host] of cases) assert.equal(sourceOf(page, referrer).referrerHost, host, referrer);
+  assert.deepEqual(cases.filter(([referrer]) => cameFromInside(page, referrer)).map(([referrer]) => referrer),
+    ["https://www.site.example/b", "https://site.example/b"]);
 });
 
 test("campaign parameters are read from the page address", () => {

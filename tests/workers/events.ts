@@ -203,6 +203,18 @@ test("an anonymous page count has no session", async () => {
   assert.deepEqual(query("SELECT COUNT(*) FROM sessions"), sessions);
 });
 
+test("an anonymous page view joins the session of a visitor who then accepts, in either order", async () => {
+  for (const reversed of [false, true]) {
+    const batch = makeBatch();
+    const [pageview] = batch.events;
+    const sent = [{ ...batch, session: null }, { ...batch, events: [{ ...pageview, activeMs: 3000 }] }];
+    for (const body of reversed ? sent.reverse() : sent) assert.equal((await postBatch(body)).status, 204);
+    assert.deepEqual(query("SELECT session_id, active_ms FROM pageviews WHERE id = ?", pageview.id),
+      [{ session_id: batch.session.id, active_ms: 3000 }]);
+    assert.deepEqual(query("SELECT pageview_count FROM sessions WHERE id = ?", batch.session.id), [{ pageview_count: 1 }]);
+  }
+});
+
 test("a visitor who comes back is marked, on their own site only", async () => {
   const visitorId = newId();
   const visit = async (startedAt: number, site = {}, origin?: string) => {

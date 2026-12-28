@@ -264,7 +264,9 @@ Core script: 10 KB gzipped at most, enforced in CI. The recorder loads separatel
 
 - Anonymous page counts store nothing on the device and carry no session or visitor ID.
 - The choice is saved in `localStorage` on that site and can be changed with `retrace.consent.open()`.
-- Global Privacy Control counts as a decline and shows no banner.
+- Global Privacy Control counts as a decline and shows no banner, even if the visitor accepted earlier or the page asks for the banner.
+- A page view that was counted anonymously joins the session if the visitor accepts on that page, so it is counted once.
+- After a decline, the session's ID is kept on the device until the server has confirmed the deletion, so that it can be asked again.
 - The visitor ID is a random 128-bit value in `localStorage`, separate per site, and expires after 12 months.
 
 > **Check before launch.** Recording by default generally conflicts with EU and UK rules, which expect consent before non-essential tracking or device storage. Use `split` or `consent` on any site with visitors there. The dashboard shows this warning beside the mode setting. This is a design note, not legal advice.

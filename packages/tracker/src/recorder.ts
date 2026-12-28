@@ -11,8 +11,8 @@ import { stringifyEvent } from "./scrub.ts";
 const BEACON_BYTES = 60_000;
 
 export type Recorder = {
-  /** Record and send nothing more. Resolves once nothing is on its way. */
-  stop(): Promise<void>;
+  /** Record and send nothing more. The promise resolves once nothing is on its way, and is missing if nothing is. */
+  stop(): Promise<unknown> | null;
 };
 
 // Text the visitor types straight into the page, and a textarea's first text.
@@ -118,14 +118,14 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     endRecording = undefined;
   }
 
-  async function stop() {
+  function stop() {
     listeners.abort();
     clearInterval(timer);
     clearTimeout(limit);
     endRecording?.();
     endRecording = undefined;
     events = [];
-    await Promise.all(onTheirWay);
+    return onTheirWay.size > 0 ? Promise.all(onTheirWay) : null;
   }
 
   const timer = setInterval(safely(() => {

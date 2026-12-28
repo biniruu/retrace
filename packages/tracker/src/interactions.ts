@@ -1,6 +1,7 @@
 import {
   type ClickEvent, type ClickEventRule, type CustomEvent, GRID_COLUMNS, GRID_ROW_PX, isEventName, isProps, MAX_GRID_CELLS,
 } from "@retrace/shared";
+import { BANNER_TAG } from "./banner.ts";
 import { safely } from "./safely.ts";
 import { selectorOf } from "./selector.ts";
 import { newId } from "./session.ts";
@@ -38,7 +39,7 @@ function clickOn(target: Element, event: MouseEvent): NewEvent {
 export function watchClicks(rules: ClickEventRule[], add: (event: NewEvent) => void, signal: AbortSignal) {
   window.addEventListener("click", safely((event: MouseEvent) => {
     const { target } = event;
-    if (!(target instanceof Element)) return;
+    if (!(target instanceof Element) || target.localName === BANNER_TAG) return;
     add(clickOn(target, event));
     for (const rule of rules) {
       safely(() => {
