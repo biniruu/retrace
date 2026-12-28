@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.4
+**Next task: S10** (the owner's), then 1.5
 
 ## How to use this list
 
@@ -70,7 +70,7 @@ Can be done at any point.
   - Check: a table of unit tests, including encoded parameters, repeated keys and an invalid address.
 - [x] **1.3 Browser, system and device type** from the user agent and viewport, plus the known-bot list. (§5, §6, §7)
   - Check: unit tests with real user agents for each supported browser and five bots, and widths 767, 768, 1023 and 1024.
-- [ ] **1.4 Rest of the schema:** `clicks`, `move_grids`, `events`, `click_events`, `funnels` and all indexes. (§7)
+- [x] **1.4 Rest of the schema:** `clicks`, `move_grids`, `events`, `click_events`, `funnels` and all indexes. (§7)
   - Check: a Worker test applies all migrations, and `EXPLAIN QUERY PLAN` uses the intended index for each main query.
 - [ ] **1.5 Script to add or edit a site**, for use until the Sites page exists. (§7)
   - Check: running it locally adds a site that `/v1/config` then returns.
