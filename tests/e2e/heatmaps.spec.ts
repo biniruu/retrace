@@ -1,8 +1,10 @@
 import type { BrowserContext, Locator, Page } from "@playwright/test";
-import { query } from "../harness.ts";
+import { newId, query } from "../harness.ts";
 import { changePage, chunksOf, expect, recordedVisit, sendNow, test } from "./visit.ts";
 
 const frameOf = (page: Page) => page.frameLocator("iframe[title='Recorded page']");
+/** An address that no other test uses, nor this one in another browser. */
+const newPath = (name: string) => `/${name}-${newId().slice(0, 8)}`;
 const WIDTHS = { mobile: 390, tablet: 800, desktop: 1280 };
 
 /** Visit the sample page under an address of its own, so that other tests add nothing to it. */
@@ -27,7 +29,7 @@ async function finish(page: Page, sessionId: string, clicks: number) {
 async function openHeatmap(admin: BrowserContext, query: string) {
   const page = await admin.newPage();
   await page.setViewportSize({ width: 1400, height: 1000 });
-  await page.goto(`/heatmaps?${query}`);
+  await page.goto(`/heatmaps?site=sample&${query}`);
   return page;
 }
 
@@ -41,7 +43,7 @@ async function heatOn(page: Page, element: Locator): Promise<number> {
 }
 
 test("clicks appear on the elements that were clicked, each on its own device only", async ({ visitor, admin }) => {
-  const path = "/heat-devices";
+  const path = newPath("heat-devices");
   const clicked = { mobile: "Send", tablet: "Ask us a question", desktop: "Show a tip" };
   for (const [device, width] of Object.entries(WIDTHS) as [keyof typeof WIDTHS, number][]) {
     const { page, sessionId } = await visitAs(visitor, path, width);
@@ -66,7 +68,7 @@ test("clicks appear on the elements that were clicked, each on its own device on
 });
 
 test("a click whose element is gone is placed by its position, and counted", async ({ visitor, admin }) => {
-  const path = "/heat-gone";
+  const path = newPath("heat-gone");
   // The extra button is in this visit's page, and not in the next one's, which is the newer snapshot.
   const first = await visitAs(visitor, path, 1280, () =>
     document.querySelector("h1")!.insertAdjacentHTML("beforebegin", '<button id="gone" style="position: absolute; left: 40px; top: 300px">Gone</button>'));
@@ -104,7 +106,8 @@ test("a click whose element is gone is placed by its position, and counted", asy
 });
 
 test("the page behind the map runs no scripts, and its absence is explained", async ({ visitor, admin }) => {
-  const { page: visited, sessionId } = await visitAs(visitor, "/heat-script", 1280, () => {
+  const path = newPath("heat-script");
+  const { page: visited, sessionId } = await visitAs(visitor, path, 1280, () => {
     const script = document.createElement("script");
     script.textContent = "document.title = 'It ran'; (top ?? window).scriptRan = true;";
     document.body.append(script);
@@ -112,19 +115,20 @@ test("the page behind the map runs no scripts, and its absence is explained", as
   });
   await finish(visited, sessionId, 0);
   expect(chunksOf(sessionId)[0].text).toContain("onerror");
-  const page = await openHeatmap(admin, "path=/heat-script");
+  const page = await openHeatmap(admin, `path=${path}`);
   await expect(frameOf(page).getByRole("heading", { name: "Growing ferns indoors" })).toBeVisible();
   await expect(page.locator("iframe[title='Recorded page']")).toHaveAttribute("sandbox", "allow-same-origin");
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => "scriptRan" in window)).toBe(false);
 
-  await page.goto("/heatmaps?path=/heat-script&device=tablet");
+  await page.goto(`/heatmaps?site=sample&path=${path}&device=tablet`);
   await expect(page.getByText("There is no snapshot of this page on this device")).toBeVisible();
   await expect(page.locator("iframe[title='Recorded page']")).toHaveCount(0);
 });
 
 test("movement and scrolling are drawn, and a small sample is pointed out below 30 page views", async ({ visitor, admin }) => {
-  const { page: visited, sessionId } = await visitAs(visitor, "/heat-moves", 1280, () => { document.body.style.height = "2800px"; });
+  const path = newPath("heat-moves");
+  const { page: visited, sessionId } = await visitAs(visitor, path, 1280, () => { document.body.style.height = "2800px"; });
   await visited.mouse.move(100, 100);
   await visited.waitForTimeout(150);
   await visited.mouse.move(600, 150);
@@ -132,7 +136,7 @@ test("movement and scrolling are drawn, and a small sample is pointed out below 
   await visited.mouse.move(605, 155);
   await finish(visited, sessionId, 0);
 
-  const page = await openHeatmap(admin, "path=/heat-moves&view=moves");
+  const page = await openHeatmap(admin, `path=${path}&view=moves`);
   await expect(page.getByText("1 page view, 1 with mouse movement")).toBeVisible();
   const heading = frameOf(page).getByRole("heading", { name: "Growing ferns indoors" });
   await expect(heading).toBeVisible();
