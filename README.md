@@ -2,7 +2,7 @@
 
 A small, self-run alternative to Hotjar on Cloudflare's free plan. See [SPEC.md](SPEC.md).
 
-Status: milestone 0 deployed and measured. A first slice of tracking is being built, locally only.
+Status: milestone 0 deployed and measured. The first slice of tracking works locally: visit the sample site under `pnpm dev`, then watch the visit in the dashboard. It is not deployed.
 
 ## Commands
 
