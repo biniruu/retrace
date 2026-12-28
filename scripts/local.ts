@@ -11,13 +11,14 @@ export const STATE = `${root}.local/state`;
 
 export const DASHBOARD = "http://localhost:3001";
 export const INGEST = "http://localhost:3002";
+export const SAMPLE = "http://localhost:3004";
 
 const D1_ID = "00000000-0000-4000-8000-000000000001";
 const ACCESS_PORT = 3003;
 const ISSUER = `http://127.0.0.1:${ACCESS_PORT}`;
 const AUDIENCE = "local-test-audience";
 
-type App = "ingest" | "dashboard";
+type App = "ingest" | "dashboard" | "sample-site";
 
 /** Settings for local Workers. They replace any deploy settings in the shell. */
 export const localEnv = (probeToken: string) => ({

@@ -1,4 +1,5 @@
-// `pnpm dev`: both Workers, the stand-in Access issuer, and a proxy that signs in.
+// `pnpm dev`: both Workers, the sample site, the stand-in Access issuer, and a
+// proxy that signs in.
 //
 // The dashboard has no sign-in bypass. Instead, the proxy on port 3000 adds the
 // same kind of signed token that Cloudflare Access adds in production.
@@ -8,7 +9,7 @@ import { connect } from "node:net";
 import { pipeline } from "node:stream";
 import {
   applyMigrations, assertPortsFree, DASHBOARD, INGEST, localEnv,
-  startAccess, startApp, stopApps, waitFor,
+  SAMPLE, startAccess, startApp, stopApps, waitFor,
 } from "./local.ts";
 
 const PORT = 3000;
@@ -19,7 +20,7 @@ const dashboardPort = Number(new URL(DASHBOARD).port);
 const isLocal = (req: IncomingMessage) =>
   req.headers.host === `localhost:${PORT}` || req.headers.host === `127.0.0.1:${PORT}`;
 
-await assertPortsFree([PORT, dashboardPort, Number(new URL(INGEST).port), 3003]);
+await assertPortsFree([PORT, dashboardPort, Number(new URL(INGEST).port), 3003, Number(new URL(SAMPLE).port)]);
 
 const env = localEnv(randomBytes(24).toString("hex"));
 applyMigrations(env);
@@ -62,7 +63,7 @@ proxy.on("upgrade", (req, socket, head) => {
   socket.on("error", () => upstream.destroy());
 });
 
-const names = ["ingest", "dashboard"] as const;
+const names = ["ingest", "dashboard", "sample-site"] as const;
 const apps = names.map((name) => startApp(name, "dev", env, "inherit"));
 
 let stopping = false;
@@ -77,12 +78,12 @@ async function shutdown(code: number) {
 }
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => void shutdown(0));
 apps.forEach((app, i) => app.once("exit", () => {
-  if (!stopping) console.error(`The ${names[i]} Worker stopped, so \`pnpm dev\` is stopping too.`);
+  if (!stopping) console.error(`The ${names[i]} server stopped, so \`pnpm dev\` is stopping too.`);
   void shutdown(1);
 }));
 
 try {
-  await Promise.all([waitFor(`${INGEST}/health`), waitFor(DASHBOARD)]);
+  await Promise.all([waitFor(`${INGEST}/health`), waitFor(DASHBOARD), waitFor(SAMPLE)]);
   // Opened last, so that an answer on this port means everything is ready.
   await new Promise<void>((resolve, reject) => {
     proxy.once("error", reject);
@@ -92,6 +93,7 @@ try {
   Dashboard (signed in)  http://localhost:${PORT}
   Dashboard (direct)     ${DASHBOARD}
   Ingest                 ${INGEST}
+  Sample site            ${SAMPLE}
 `);
 } catch (error) {
   console.error(error);

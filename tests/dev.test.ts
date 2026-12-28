@@ -3,13 +3,13 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { type OutgoingHttpHeaders, request } from "node:http";
 import { after, before, test } from "node:test";
-import { assertPortsFree, DASHBOARD, root, waitFor } from "../scripts/local.ts";
+import { assertPortsFree, DASHBOARD, root, SAMPLE, waitFor } from "../scripts/local.ts";
 
 const PROXY = "http://localhost:3000";
 let dev: ChildProcess;
 
 before(async () => {
-  await assertPortsFree([3000, 3001, 3002, 3003]);
+  await assertPortsFree([3000, 3001, 3002, 3003, 3004]);
   dev = spawn(process.execPath, ["scripts/dev.ts"], { cwd: root, stdio: ["ignore", "ignore", "inherit"] });
   await waitFor(PROXY);
 });
@@ -28,6 +28,13 @@ test("the dev proxy signs requests in", async () => {
 
 test("without the proxy, the dev dashboard refuses", async () => {
   assert.equal((await fetch(`${DASHBOARD}/api/probe`)).status, 401);
+});
+
+test("the sample site serves its page, and only its page", async () => {
+  const res = await fetch(SAMPLE);
+  assert.equal(res.status, 200);
+  assert.match(await res.text(), /<h1>Growing ferns indoors<\/h1>/);
+  assert.equal((await fetch(`${SAMPLE}/missing`)).status, 404);
 });
 
 /** The status of a raw request; fetch() cannot set Host or open a WebSocket this way. */
@@ -70,7 +77,7 @@ test("killing the dev server leaves nothing running", async () => {
   const deadline = Date.now() + 10_000;
   for (;;) {
     try {
-      return await assertPortsFree([3000, 3001, 3002, 3003]);
+      return await assertPortsFree([3000, 3001, 3002, 3003, 3004]);
     } catch (error) {
       if (Date.now() > deadline) throw error;
       await new Promise((r) => setTimeout(r, 100));

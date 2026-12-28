@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S2**
+**Next task: S3**
 
 ## How to use this list
 
@@ -25,7 +25,7 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
 
 - [x] **S1. Local sign-in for development.** Add `pnpm dev`, which starts both Workers, the stand-in Access issuer and a small proxy on port 3000 that adds a signed token. Add no bypass to the dashboard itself. (§9)
   - Check: `localhost:3000/api/probe` returns 200, and `localhost:3001/api/probe` without the proxy returns 401.
-- [ ] **S2. Sample page.** Create `apps/sample-site` with one page holding a heading, text, link, button and form. Serve it on port 3004 from `pnpm dev`. (§3)
+- [x] **S2. Sample page.** Create `apps/sample-site` with one page holding a heading, text, link, button and form. Serve it on port 3004 from `pnpm dev`. (§3)
   - Check: a request to `localhost:3004` returns 200 and contains the heading.
 - [ ] **S3. First real tables.** Add a migration for `sites`, `sessions`, `pageviews` and `usage_daily` with the columns in §7, and seed the sample site locally.
   - Check: a Worker test applies the migrations to an empty database and reads the seeded site back.

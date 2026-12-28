@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fern &amp; Field</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0 auto;
+        max-width: 40rem;
+        padding: 3rem 1.25rem;
+        background: #fbfaf6;
+        color: #23301f;
+        font: 1.0625rem/1.6 system-ui, sans-serif;
+      }
+      h1, h2 { line-height: 1.2; }
+      a { color: #2c5e2e; }
+      button {
+        padding: 0.6rem 1rem;
+        border: 0;
+        border-radius: 0.4rem;
+        background: #2c5e2e;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      form { display: grid; gap: 0.75rem; justify-items: start; }
+      label { display: grid; gap: 0.25rem; width: 100%; }
+      input, textarea {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0.5rem;
+        border: 1px solid #7d8a78;
+        border-radius: 0.4rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Growing ferns indoors</h1>
+      <p>
+        Ferns like shade, steady moisture and a room that is not too dry. Keep them away from
+        direct sun, and water them when the top of the soil starts to feel dry.
+      </p>
+      <p>Still stuck? <a href="#question">Ask us a question</a>.</p>
+
+      <button type="button" id="tip-button" aria-expanded="false" aria-controls="tip">Show a tip</button>
+      <p id="tip" hidden>Stand the pot on a tray of wet pebbles to raise the humidity around it.</p>
+
+      <h2 id="question">Ask a question</h2>
+      <!-- "post" keeps typed text out of the address if the script below does not run. -->
+      <form method="post">
+        <label>Name <input name="name" autocomplete="off" /></label>
+        <label>Email <input name="email" type="email" autocomplete="off" /></label>
+        <label>Question <textarea name="question" rows="4"></textarea></label>
+        <button type="submit">Send</button>
+      </form>
+      <p id="sent" role="status"></p>
+    </main>
+
+    <script type="module">
+      const button = document.querySelector("#tip-button");
+      const tip = document.querySelector("#tip");
+      button.addEventListener("click", () => {
+        tip.hidden = !tip.hidden;
+        button.setAttribute("aria-expanded", String(!tip.hidden));
+        button.textContent = tip.hidden ? "Show a tip" : "Hide the tip";
+      });
+
+      // This is a made-up site: the form sends nothing anywhere.
+      document.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        event.target.reset();
+        document.querySelector("#sent").textContent = "Thanks, we have your question.";
+      });
+    </script>
+  </body>
+</html>

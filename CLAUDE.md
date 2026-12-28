@@ -36,12 +36,12 @@ The owner has approved these steps for every task, so do them without asking:
 
 | Command | Notes |
 |---|---|
-| `pnpm dev` | Both Workers plus a sign-in proxy on port 3000; `dev` in `.claude/launch.json` |
+| `pnpm dev` | Both Workers, the sample site and a sign-in proxy on port 3000; `dev` in `.claude/launch.json` |
 | `pnpm typecheck` | Safe to run alongside the tests |
 | `pnpm test` | Builds and runs both Workers locally |
 | `pnpm measure` | Local CPU only; local figures hid the server-rendering problem, so confirm on Cloudflare |
 
-`test` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` also uses 3000). Never run any two of the three together, or `test` or `measure` during a deploy build.
+`test` and `measure` erase `.local/state`, delete `apps/*/.cloudflare/output` and share ports 3001 to 3003 with `dev` (`test` also uses 3000 and 3004). Never run any two of the three together, or `test` or `measure` during a deploy build.
 
 Local addresses while `pnpm dev` runs:
 
@@ -51,6 +51,7 @@ Local addresses while `pnpm dev` runs:
 | `localhost:3001` | The dashboard itself. `/api/*` returns 401 here without a token, by design |
 | `localhost:3002` | Ingest Worker |
 | `127.0.0.1:3003` | Stand-in Cloudflare Access key endpoint |
+| `localhost:3004` | Sample site (`apps/sample-site`), a made-up page to visit |
 
 Run typecheck and tests before calling a change done.
 
