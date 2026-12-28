@@ -10,6 +10,7 @@ dist/
 .DS_Store
 ._*
 *.log
+test-results/
 *.cpuprofile
 next-env.d.ts
 

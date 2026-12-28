@@ -1,10 +1,12 @@
 // What the tracker and the Workers agree on. It runs in browsers, Workers and
 // Node, so it uses nothing that belongs to only one of them.
+import { MAX_PATH_LENGTH } from "./addresses.ts";
+
+export * from "./addresses.ts";
 
 export const MAX_EVENTS_BYTES = 64 * 1024;
 /** Each event is at least one statement, and D1 limits those per request. */
 export const MAX_BATCH_EVENTS = 30;
-export const MAX_PATH_LENGTH = 2048;
 
 /** One visit in one tab. Sent with every batch, so any batch can create it. */
 export type Session = { id: string; startedAt: number; entryPath: string };

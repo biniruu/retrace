@@ -11,9 +11,12 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck && tsc",
     "test": "node --test --test-concurrency=1 tests/platform.test.ts tests/dev.test.ts",
+    "test:unit": "node --test \"tests/unit/*.test.ts\"",
+    "test:e2e": "playwright test",
     "measure": "node tests/measure-cpu.ts"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "26.6.12",
     "jose": "6.3.1",
     "typescript": "7.1.2"
