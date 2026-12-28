@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 1.22
+**Next task: S10** (the owner's), then 1.25
 
 ## How to use this list
 
@@ -118,9 +118,9 @@ Can be done at any point.
 
 ### Release gates
 
-- [ ] **1.22 Privacy test suite, blocking release.** (§11)
+- [x] **1.22 Privacy test suite, blocking release.** (§11)
   - Check: known strings typed into every input type and put in a query string are in no row or chunk. Each consent mode sends only what §5 allows. Turning masking off on purpose makes the suite fail.
-- [ ] **1.23 Yearly cleanup:** the daily cron deletes rows older than 12 months in batches, from every table that holds visits. (§5)
+- [x] **1.23 Yearly cleanup:** the daily cron deletes rows older than 12 months in batches, from every table that holds visits. (§5)
   - Check: a Worker test with old and new rows leaves only the new ones and no orphans.
 - [ ] **1.24 [owner] 30-day replay expiry:** add the R2 lifecycle rule for `replays/`. Needs approval because it deletes deployed files. (§5)
   - Check: reading the rule back from Cloudflare shows the `replays/` prefix and 30 days.
