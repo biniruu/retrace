@@ -49,7 +49,7 @@ test("the site and dates are kept in the address", async ({ admin }) => {
 
 test("the dashboard works under its Content Security Policy", async ({ visitor, admin }) => {
   const sessionId = await recordedVisit(await visitor.newPage());
-  for (const path of ["/", "/recordings", "/heatmaps", "/events", "/sites", `/replay?session=${sessionId}`]) {
+  for (const path of ["/", "/recordings", "/heatmaps", "/events", "/funnels", "/sites", `/replay?session=${sessionId}`]) {
     const page = await admin.newPage();
     const refused = await watchPolicy(page);
     await page.goto(path);

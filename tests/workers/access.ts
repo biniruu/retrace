@@ -25,6 +25,11 @@ const ROUTES: { file: string; method: string; path: string; status: number; bad?
   { file: "click-events", method: "GET", path: "/api/click-events?site=sample", status: 200, bad: { path: "/api/click-events" } },
   { file: "click-events", method: "POST", path: "/api/click-events?site=sample", status: 400, bad: { body: { name: "Buy", selector: "" } } },
   { file: "click-events/[id]", method: "DELETE", path: `/api/click-events/${none}`, status: 404 },
+  { file: "funnels", method: "GET", path: "/api/funnels?site=sample", status: 200, bad: { path: "/api/funnels" } },
+  { file: "funnels", method: "POST", path: "/api/funnels?site=sample", status: 400, bad: { body: { name: "Buy", steps: [] } } },
+  { file: "funnels/[id]", method: "GET", path: `/api/funnels/${none}?${recent()}`, status: 404, bad: { path: `/api/funnels/${none}` } },
+  { file: "funnels/[id]", method: "PUT", path: `/api/funnels/${none}`, status: 400, bad: { body: { name: "Buy", steps: [{ type: "page" }] } } },
+  { file: "funnels/[id]", method: "DELETE", path: `/api/funnels/${none}`, status: 404 },
   { file: "stats", method: "GET", path: `/api/stats?${recent()}`, status: 200, bad: { path: "/api/stats?site=sample&from=2026-01-02&to=2026-01-01" } },
   { file: "usage", method: "GET", path: "/api/usage", status: 200 },
   { file: "sessions", method: "GET", path: `/api/sessions?${recent()}`, status: 200, bad: { path: "/api/sessions?site=sample&from=2026-02-30&to=2026-03-01" } },
@@ -86,7 +91,7 @@ test("the API refuses bad input, and changes from another site", async () => {
 });
 
 test("pages have a strict Content Security Policy", async () => {
-  for (const path of ["/", "/recordings", "/heatmaps", "/events", "/sites", "/replay"]) {
+  for (const path of ["/", "/recordings", "/heatmaps", "/events", "/funnels", "/sites", "/replay"]) {
     const res = await fetch(`${DASHBOARD}${path}`);
     assert.equal(res.status, 200, path);
     const policy = Object.fromEntries((res.headers.get("content-security-policy") ?? "").split("; ").map((rule) => rule.split(/ (.*)/s)));

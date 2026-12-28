@@ -144,3 +144,11 @@ nav.actions { margin-top: 1rem; }
 .signal { display: inline-block; margin-right: 0.4rem; padding: 0 0.5rem; border: 1px solid #b27a00; border-radius: 1rem; background: var(--warning); font-size: 0.85rem; white-space: nowrap; }
 /* Read out, but not shown. */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.funnel { margin: 0; padding: 0; list-style: none; }
+.funnel li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+.funnel h2 { margin: 0 0 0.4rem; font-size: 1.05rem; overflow-wrap: anywhere; }
+.funnel small { color: var(--soft); font-weight: 400; }
+.funnel p { margin: 0.4rem 0 0; }
+.funnel .track { height: 1.25rem; margin: 0; border-radius: 0 0.25rem 0.25rem 0; background: #e7eff8; }
+.funnel .track span { display: block; height: 100%; border-radius: 0 0.25rem 0.25rem 0; background: #257de0; }

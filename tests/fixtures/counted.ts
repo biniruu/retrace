@@ -1,3 +1,4 @@
+import type { FunnelStep } from "../../packages/shared/src/index.ts";
 import { newId } from "../harness.ts";
 
 // A small dataset, counted by hand. The figures in `EXPECTED` were worked out on
@@ -8,7 +9,7 @@ import { newId } from "../harness.ts";
 // time there. The period is days 6 to 0, and the one before it days 13 to 7.
 
 export const COUNTED = "counted";
-export const COUNTED_WEST = "counted-west";
+export const COUNTED_WEST = `${COUNTED}-west`;
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 
@@ -99,13 +100,41 @@ export const EXPECTED = {
   ],
 };
 
+/**
+ * Funnels, with how many of the sessions of the period got to each step, the
+ * median time in ms from the step before, and which sessions stopped after it.
+ */
+export const FUNNELS: { name: string; steps: FunnelStep[]; all: Reached[]; device: Record<string, Reached[]>; referrer: Record<string, Reached[]>; stopped: string[][] }[] = [
+  {
+    // The first: s1, s3 and s6. The second: s1 after 10 s, and s6 after 5 s. The third: s1 after 60 s more.
+    name: "Front page to sign-up",
+    steps: [{ type: "page", path: "/" }, { type: "page", path: "/pricing" }, { type: "event", source: "code", name: "signup" }],
+    all: [[3, 0], [2, 7500], [1, 60_000]],
+    device: { mobile: [[2, 0], [1, 5000], [0, null]], desktop: [[1, 0], [1, 10_000], [1, 60_000]] },
+    referrer: { "search.example": [[1, 0], [1, 10_000], [1, 60_000]], "news.example": [[1, 0], [0, null], [0, null]], none: [[1, 0], [1, 5000], [0, null]] },
+    stopped: [["s3"], ["s6"]],
+  },
+  {
+    // The first: s1, s3 and s6. The menu: s3 after 2 s, and s6 after 6 s. The third: s6 after 14 s more.
+    name: "Menu to sign-up page",
+    steps: [{ type: "page", path: "/" }, { type: "event", source: "click", name: "menu" }, { type: "page", path: "/sign*" }],
+    all: [[3, 0], [2, 4000], [1, 14_000]],
+    device: { mobile: [[2, 0], [2, 4000], [1, 14_000]], desktop: [[1, 0], [0, null], [0, null]] },
+    referrer: { "search.example": [[1, 0], [0, null], [0, null]], "news.example": [[1, 0], [1, 2000], [0, null]], none: [[1, 0], [1, 6000], [1, 14_000]] },
+    stopped: [["s1"], ["s3"]],
+  },
+];
+/** Sessions, and the median time from the step before. */
+type Reached = [sessions: number, medianMs: number | null];
+
 type Execute = (sql: string, ...values: (string | number | null)[]) => unknown;
 
 /** Add both sites with their visits. Returns the ID of each session by its name. */
-export function addCounted(execute: Execute): Record<string, string> {
+export function addCounted(execute: Execute, counted = COUNTED): Record<string, string> {
+  const west = `${counted}-west`;
   const add = (table: string, row: Record<string, string | number | null>) =>
     execute(`INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`, ...Object.values(row));
-  for (const [id, timezone] of [[COUNTED, "Asia/Tokyo"], [COUNTED_WEST, "America/Los_Angeles"]]) {
+  for (const [id, timezone] of [[counted, "Asia/Tokyo"], [west, "America/Los_Angeles"]]) {
     add("sites", { id, name: `Test data (${timezone})`, public_key: id, origins: '["http://localhost:3099"]', timezone });
   }
   const moment = (before: number, hour: number) => Date.parse(day(before)) + (hour - 9) * HOUR_MS;
@@ -136,14 +165,14 @@ export function addCounted(execute: Execute): Record<string, string> {
     }
     return id;
   }
-  for (const visit of VISITS) sessions[visit.name] = addVisit(visit, COUNTED, day(visit.day));
+  for (const visit of VISITS) sessions[visit.name] = addVisit(visit, counted, day(visit.day));
   for (const count of COUNTS) {
     add("pageviews", {
-      id: newId(), site_id: COUNTED, session_id: null, path: count.path, started_at: moment(count.day, count.hour), local_day: day(count.day),
+      id: newId(), site_id: counted, session_id: null, path: count.path, started_at: moment(count.day, count.hour), local_day: day(count.day),
       is_entry: count.isEntry, referrer_host: count.referrer, country: count.country, device: count.device,
     });
   }
   // The same moment as s1, at which it was still the day before in Los Angeles.
-  sessions.west = addVisit({ ...VISITS[0], name: "west", visitor: "V6" }, COUNTED_WEST, day(1));
+  sessions.west = addVisit({ ...VISITS[0], name: "west", visitor: "V6" }, west, day(1));
   return sessions;
 }

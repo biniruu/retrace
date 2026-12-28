@@ -8,6 +8,6 @@ type Context = { params: Promise<{ id: string }> };
 
 /** The sessions before and after this one, in the list with the same filters. */
 export const GET = adminOnly(async (request, { params }: Context) => {
-  const neighbors = await neighborsOf((await params).id, readFilter(new URL(request.url).searchParams));
+  const neighbors = await neighborsOf((await params).id, await readFilter(new URL(request.url).searchParams));
   return neighbors ? Response.json(neighbors) : new Response(null, { status: 404 });
 });

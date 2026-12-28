@@ -11,6 +11,7 @@ import "./workers/access.ts";
 import "./workers/sites.ts";
 import "./workers/api.ts";
 import "./workers/click-events.ts";
+import "./workers/funnels.ts";
 import "./workers/heatmap.ts";
 import "./workers/recordings.ts";
 import "./workers/stats.ts";

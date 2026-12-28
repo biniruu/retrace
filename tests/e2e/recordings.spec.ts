@@ -29,6 +29,6 @@ test("the list shows a visit, and filters it in or out", async ({ visitor, admin
   await expect(list.getByText("No visits match these filters and dates")).toBeVisible();
   await list.getByRole("button", { name: "Clear all" }).click();
   await expect(row).toBeVisible();
-  expect(new URL(list.url()).search).toBe("");
+  expect(new URL(list.url()).search).toBe("?site=sample");
   expect(query("SELECT pageview_count FROM sessions WHERE id = ?", sessionId)).toEqual([{ pageview_count: 1 }]);
 });

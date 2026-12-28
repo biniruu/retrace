@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 4.6
+**Next task: S10** (the owner's), then 4.9
 
 ## How to use this list
 
@@ -221,11 +221,11 @@ Can be done at any point.
   - Check: counts match 4.1.
 - [x] **4.5 Create a click event** with a preview on the latest snapshot. (§8)
   - Check: the preview highlights the matching element, a bad selector is refused, and the next visit records the event.
-- [ ] **4.6 Funnel calculation** in `packages/shared`: 2 to 8 ordered steps, `*` wildcards, actions allowed in between. (§8)
+- [x] **4.6 Funnel calculation** in `packages/shared`: 2 to 8 ordered steps, `*` wildcards, actions allowed in between. (§8)
   - Check: unit tests cover steps out of order, repeated steps, wildcards and sessions that stop at each step.
-- [ ] **4.7 Funnels page:** create, edit, and see conversion, drop-off and median time by device or referrer. (§8)
+- [x] **4.7 Funnels page:** create, edit, and see conversion, drop-off and median time by device or referrer. (§8)
   - Check: results match 4.1, and a click event shows the note about having no earlier data.
-- [ ] **4.8 "Watch drop-offs"** opens the matching recordings. (§8)
+- [x] **4.8 "Watch drop-offs"** opens the matching recordings. (§8)
   - Check: the list holds exactly the sessions that stopped at that step.
 - [ ] **4.9 Speed and database use** at 12 months of data. (§3, §11)
   - Check: on seeded data at the expected traffic, a 30-day range answers in under 500 ms. Record rows read per page load and confirm normal use stays well under 5 million a day; if not, add daily totals.

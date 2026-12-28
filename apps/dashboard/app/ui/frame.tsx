@@ -6,7 +6,7 @@ import type { Site } from "../../lib/sites";
 import { useApi } from "./use-api";
 import { changed, type Changes, useQuery } from "./use-query";
 
-const PAGES = [["/", "Overview"], ["/recordings", "Recordings"], ["/heatmaps", "Heatmaps"], ["/events", "Events"], ["/sites", "Sites"]] as const;
+const PAGES = [["/", "Overview"], ["/recordings", "Recordings"], ["/heatmaps", "Heatmaps"], ["/events", "Events"], ["/funnels", "Funnels"], ["/sites", "Sites"]] as const;
 
 /** How many days each range covers, today included. */
 const RANGES = [["today", "Today", 1], ["7d", "Last 7 days", 7], ["30d", "Last 30 days", 30], ["90d", "Last 90 days", 90], ["12m", "Last 12 months", 365]] as const;
