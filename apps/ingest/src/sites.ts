@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-type Site = { id: string; timezone: string; allowedParams: string[] };
+export type Site = { id: string; timezone: string; allowedParams: string[] };
 
 /**
  * The site a request is for, or the status to refuse it with. The key is public

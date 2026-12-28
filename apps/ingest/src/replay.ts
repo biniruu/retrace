@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { DAILY_REPLAY_BYTES, isId, isSiteKey, MAX_CHUNK_BYTES, replayKey, SESSION_REPLAY_BYTES } from "@retrace/shared";
+import { DAILY_REPLAY_BYTES, isBot, isId, isSiteKey, MAX_CHUNK_BYTES, replayKey, SESSION_REPLAY_BYTES } from "@retrace/shared";
 import { bodySize, reply } from "./http.ts";
 import { findSite } from "./sites.ts";
 
@@ -37,6 +37,7 @@ async function count(siteId: string, sessionId: string, size: number): Promise<2
 
 /** `POST /v1/replay/:siteKey/:sessionId/:pageviewId/:seq`: store one chunk as it arrived. */
 export async function postReplay(request: Request, url: URL): Promise<Response> {
+  if (isBot(request.headers.get("user-agent") ?? "")) return reply(403);
   const [, siteKey, sessionId, pageviewId, seq] = url.pathname.match(PATH) ?? [];
   const encoding = url.searchParams.get("enc");
   if (!isSiteKey(siteKey) || !isId(sessionId) || !isId(pageviewId) || (encoding !== "gz" && encoding !== "json")) {

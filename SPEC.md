@@ -317,7 +317,7 @@ R2 key: `replays/{siteId}/{sessionId}/{pageviewId}/{seq}.{json|gz}`, with `seq` 
 
 ### Retries
 
-Every event batch repeats its session's ID, start time and entry page, so a lost first batch loses no later data. Clients generate all row IDs and the server ignores duplicates. Page view totals are sent as running totals and stored with `MAX`. Session totals are recalculated from page views, never incremented. A retried chunk overwrites the same R2 object.
+Every event batch repeats its session and its page view, so a lost first batch loses no later data. Clients generate all row IDs and the server ignores duplicates. Page view totals are sent as running totals and stored with `MAX`. Session totals are recalculated from page views, never incremented. A retried chunk overwrites the same R2 object.
 
 ## 7. Data model (D1)
 

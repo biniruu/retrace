@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -8,5 +8,10 @@ export default defineConfig({
   timeout: 15_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
-  use: { browserName: "chromium" },
+  use: {
+    browserName: "chromium",
+    // The ingest Worker refuses bots, and "HeadlessChrome" is one. Playwright's
+    // own setting for this does not reach what a page sends while it closes.
+    launchOptions: { args: [`--user-agent=${devices["Desktop Chrome"].userAgent}`] },
+  },
 });
