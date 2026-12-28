@@ -1,5 +1,5 @@
 import { cleanPath, type EventBatch } from "@retrace/shared";
-import { newId, openSession } from "./session.ts";
+import { newId, NO_SOURCE, openSession } from "./session.ts";
 
 /** File name of the built recorder, filled in by build.ts. */
 declare const RECORDER_FILE: string;
@@ -26,9 +26,11 @@ async function start(script: HTMLScriptElement) {
   const pageviewId = newId();
   const accepted = await sendEvents(host, {
     site,
+    viewport: innerWidth,
     session,
     events: [{
       type: "pageview", id: pageviewId, startedAt: Date.now(), path: cleanPath(location.href), isEntry: isNew,
+      activeMs: 0, maxScrollPct: 0, docW: 0, docH: 0, ...NO_SOURCE,
     }],
   });
   // The server accepts chunks only for a session it already knows.

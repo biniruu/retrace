@@ -16,7 +16,8 @@ export async function postEvents(request: Request): Promise<Response> {
     return reply(400);
   }
   const batch = parseBatch(body);
-  if (!batch) return reply(400);
+  // Anonymous page counts and the other event types are not stored yet.
+  if (!batch?.session) return reply(400);
 
   const site = await findSite(request, batch.site);
   if (typeof site === "number") return reply(site);
@@ -28,7 +29,8 @@ export async function postEvents(request: Request): Promise<Response> {
   const days = new Intl.DateTimeFormat("sv-SE", { timeZone: site.timezone });
   const localDay = (ms: number) => days.format(ms);
 
-  const { session, events } = batch;
+  const { session } = batch;
+  const events = batch.events.filter((event) => event.type === "pageview");
   const startedAt = plausible(session.startedAt);
   const insertPageview = env.DB.prepare(
     // Nothing is added to a session that belongs to another site.
