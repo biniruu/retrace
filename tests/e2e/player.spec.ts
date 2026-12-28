@@ -123,18 +123,9 @@ test("the player can be controlled by mouse and by keyboard", async ({ visitor, 
   await seek(page, 5000);
   await expect.poll(() => timeOf(page)).toBe(5000);
   await expect(replay.getByText("Stand the pot on a tray")).toBeHidden();
-  await position(page).evaluate((node: HTMLInputElement) => {
-    const log = ((window as unknown as { seen: string[] }).seen = [] as string[]);
-    const note = (name: string) => log.push(`${Math.round(performance.now())} ${name} value=${node.value} text=${node.getAttribute("aria-valuetext")} focus=${document.activeElement?.tagName}`);
-    note("start");
-    for (const type of ["keydown", "keyup", "input", "change", "focus", "blur"]) {
-      node.addEventListener(type, (event) => { note(`${type} ${(event as KeyboardEvent).key ?? ""}`); setTimeout(() => note(`after ${type}`), 0); }, true);
-    }
-    setInterval(() => note("tick"), 100);
-  });
+  // The recorded page repeats what had the focus there, and must not take it from the player.
+  expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe("Position");
   await position(page).press("ArrowRight");
-  await page.waitForTimeout(800);
-  console.log("DIAGNOSE", test.info().project.name, JSON.stringify(await page.evaluate(() => (window as unknown as { seen: string[] }).seen), null, 1));
   await expect.poll(() => timeOf(page)).toBe(10_000);
   await position(page).press("ArrowLeft");
   await position(page).press("ArrowLeft");

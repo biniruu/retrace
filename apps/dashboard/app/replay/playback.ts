@@ -28,6 +28,11 @@ export class Playback {
     // It rebuilds the page in an iframe whose sandbox does not allow scripts.
     this.replayer = new Player(events as RawEvent[], { root, skipInactive: true, mouseTail: false });
     this.replayer.iframe.title = "Recorded page";
+    // It repeats what had the focus in the page, which would take the keyboard away from the player.
+    this.replayer.on("fullsnapshot-rebuilded", () => {
+      const page = this.replayer.iframe.contentWindow as (Window & typeof globalThis) | null;
+      if (page) page.HTMLElement.prototype.focus = () => {};
+    });
     this.replayer.on("finish", () => this.reachEnd());
     this.replayer.on("skip-start", () => { this.isSkipping = true; onChange(); });
     this.replayer.on("skip-end", () => { this.isSkipping = false; onChange(); });
