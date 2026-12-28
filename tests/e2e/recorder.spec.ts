@@ -251,6 +251,8 @@ test.describe("limits", () => {
     const requests: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
     await page.mouse.move(10, 10);
+    // Time for the first refusal to arrive.
+    await pass(page, 10_000);
     await pass(page, MINUTE);
     expect(chunksOf(sessionId)).toHaveLength(before);
     expect(requests.filter((url) => url.includes("/v1/replay/"))).toHaveLength(1);

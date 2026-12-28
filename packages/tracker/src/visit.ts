@@ -48,6 +48,8 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
   const onTheirWay = new Set<Promise<void>>();
   let recorder: Recorder | undefined;
   let recorderAsked = false;
+  /** Something was held back because a batch was on its way. */
+  let isDue = false;
   /** Whether this page still uses the tab's session. */
   let isOpen = true;
 
@@ -76,7 +78,10 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
     const outcome = await post(`${host}/v1/events`, JSON.stringify(batch), isStopped, isLast);
     if (outcome === "refused") stop();
     // The server accepts chunks only for a session that it knows.
-    if (outcome === "accepted" && !recorderAsked && !isStopped()) await startRecorder();
+    if (outcome === "accepted" && !recorderAsked && !isStopped()) {
+      recorderAsked = true;
+      safely(startRecorder)();
+    }
   }
 
   /** `isLast` when the page may be closing: do not wait, and let the request outlive the page. */
@@ -84,18 +89,18 @@ export function startVisit(place: Place, session: Session, isEntry: boolean, res
     if (isStopped()) return;
     saveSession(session, page.lastInput(), isOpen);
     // Otherwise one at a time.
-    if (onTheirWay.size > 0 && !isLast) return;
+    isDue = onTheirWay.size > 0 && !isLast;
+    if (isDue) return;
     const batch = nextBatch();
     if (!batch) return;
     const sending = send(batch, isLast).catch(() => {}).finally(() => {
       onTheirWay.delete(sending);
-      if (waiting.length > 0 && !isLast) flush();
+      if ((isDue || waiting.length > 0) && !isLast) flush();
     });
     onTheirWay.add(sending);
   }
 
   async function startRecorder() {
-    recorderAsked = true;
     const module: typeof import("./recorder.ts") = await import(/* @vite-ignore */ `${host}/${RECORDER_FILE}`);
     if (isStopped()) return;
     recorder = module.startRecorder(`${host}/v1/replay/${site}/${session.id}/${pageview.id}`, session.startedAt, config);

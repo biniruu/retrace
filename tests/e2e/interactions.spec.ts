@@ -31,8 +31,9 @@ test("a click is stored with its element and position, without any text", async 
   const clicks = clicksOf(sessionId);
   const [send, field, key] = clicks;
   expect(send).toMatchObject({ selector: "body > main > form > button", path: "/", device: "tablet", is_rage: 0, is_dead: 0 });
-  expect(Number(send.rel_x)).toBeCloseTo(25, 0);
-  expect(Number(send.rel_y)).toBeCloseTo(50, 0);
+  // The mouse stands on whole pixels, and one is up to 2% of this button.
+  expect(Math.abs(Number(send.rel_x) - 25)).toBeLessThan(2);
+  expect(Math.abs(Number(send.rel_y) - 50)).toBeLessThan(2);
   expect(Number(send.page_x_pct)).toBeCloseTo((box.x + box.width / 4) / 10, 0);
   expect(Math.abs(Number(send.page_y) - (box.y + box.height / 2 + scrolled))).toBeLessThan(1.5);
   expect(field.selector).toBe("body > main > form > label:nth-of-type(1) > input");
