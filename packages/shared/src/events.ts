@@ -117,8 +117,12 @@ const isCells = (value: unknown): value is number[] =>
   Array.isArray(value) && value.length > 0 && value.length % 2 === 0 && value.length <= MAX_GRID_CELLS * 2 &&
   value.every(integerIn(0, 10_000_000));
 
+/** A host and nothing more: no path, query string or name before an "@". */
+const isHost = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= 255 && /^[^\s/?#@]+$/.test(value);
+
 const source = {
-  referrerHost: orNull(textUpTo(255)),
+  referrerHost: orNull(isHost),
   utmSource: orNull(textUpTo(200)),
   utmMedium: orNull(textUpTo(200)),
   utmCampaign: orNull(textUpTo(200)),

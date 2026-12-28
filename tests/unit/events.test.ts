@@ -61,7 +61,7 @@ test("other wrong values are refused", () => {
   for (const event of [
     null, [], "pageview", {}, { type: "toString" }, { ...pageview.valid, type: "click" },
     { ...pageview.valid, id: id.toUpperCase() }, { ...pageview.valid, path: "a" }, { ...pageview.valid, startedAt: 1.5 },
-    { ...pageview.valid, activeMs: -1 }, { ...click.valid, relX: "1" }, { ...click.valid, selector: "" },
+    { ...pageview.valid, activeMs: -1 }, { ...pageview.valid, referrerHost: "search.example/?q=x" }, { ...click.valid, relX: "1" }, { ...click.valid, selector: "" },
     { ...move.valid, cells: [1] }, { ...move.valid, cells: [] }, { ...move.valid, cells: [1, 0.5] },
     { ...custom.valid, source: "other" }, { ...custom.valid, name: "" },
   ]) assert.equal(parseEvent(event), null, JSON.stringify(event));

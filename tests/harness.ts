@@ -142,7 +142,7 @@ export const postDeclaring = (path: string, size: number, headers: Record<string
   new Promise<number | undefined>((resolve, reject) => {
     const req = request(`${INGEST}${path}`, {
       method: "POST",
-      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size, ...headers },
+      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size, "user-agent": "node", ...headers },
       timeout: 10_000,
     }, (res) => {
       resolve(res.statusCode);
@@ -174,11 +174,23 @@ export const makeBatch = (path = "/") => {
   };
 };
 
-export const postBatch = (batch: unknown, origin = SAMPLE) =>
+/** One valid event of each other type, for a page view. */
+export const eventsOf = (pageviewId: string, ts = Date.now()) => {
+  return {
+    click: {
+      type: "click", id: newId(), pageviewId, ts, selector: "#tip-button",
+      relX: 25, relY: 50, pageXPct: 12.5, pageY: 640, isRage: true, isDead: false,
+    },
+    move: { type: "move", pageviewId, cells: [3, 2, 60, 5] },
+    custom: { type: "custom", id: newId(), pageviewId, ts, name: "signup", source: "code", props: { plan: "free" } },
+  };
+};
+
+export const postBatch = (batch: unknown, origin = SAMPLE, headers: Record<string, string> = {}) =>
   fetch(`${INGEST}/v1/events`, {
     method: "POST",
     body: typeof batch === "string" ? batch : JSON.stringify(batch),
-    headers: { "content-type": "text/plain", origin },
+    headers: { "content-type": "text/plain", origin, ...headers },
   });
 
 /** `path` is everything after the site key: session, page view, number and encoding. */
