@@ -8,11 +8,15 @@ const signalsOf = (sessionId: string) =>
 test("one visit with each signal counts each of them once", async ({ visitor }) => {
   const page = await visitor.newPage();
   await changePage(page, () => document.querySelector("main")!.insertAdjacentHTML("afterbegin", '<button id="broken">Broken</button>'), null);
-  // `/index.html` is the same file at another address.
   const sessionId = await visit(page);
-  expect(await visit(page, "/index.html")).toBe(sessionId);
-  // Starting to record changes the page for a moment, which would look like an answer to a click.
-  expect(await recordedVisit(page)).toBe(sessionId);
+  // `/index.html` is the same file at another address. If the local database was
+  // busy, that visit took too long to be a quick look.
+  await expect(async () => {
+    expect(await visit(page, "/index.html")).toBe(sessionId);
+    // Starting to record changes the page for a moment, which would look like an answer to a click.
+    expect(await recordedVisit(page)).toBe(sessionId);
+    expect(signalsOf(sessionId).quick_back_count).toBe(1);
+  }).toPass();
 
   await page.locator("#broken").click();
   await page.waitForTimeout(DEAD_MS + 200);
