@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { SAMPLE } from "../../scripts/local.ts";
-import { execute, query } from "../harness.ts";
+import { query } from "../harness.ts";
 import { changePage, chunksOf, expect, test, visit, withConfig } from "./visit.ts";
 
 const FULL_SNAPSHOT = 2;
@@ -153,6 +153,17 @@ test("nothing is recorded before the events are accepted, or after a refusal", a
 test.describe("limits", () => {
   const MINUTE = 60_000;
 
+  /** How many chunks there are, once those on their way have arrived. */
+  async function settled(page: Page, sessionId: string) {
+    let count = -1;
+    await expect(async () => {
+      count = chunksOf(sessionId).length;
+      await page.waitForTimeout(400);
+      expect(chunksOf(sessionId)).toHaveLength(count);
+    }).toPass();
+    return count;
+  }
+
   /** A page that changes by itself every second, as one with a carousel does. */
   async function visitMovingPage(page: Page) {
     await page.clock.install();
@@ -164,12 +175,7 @@ test.describe("limits", () => {
     const sessionId = await visit(page);
     await recorded(page, sessionId, "Growing ferns indoors");
     await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
-    // Let the chunks that are on their way arrive.
-    await expect(async () => {
-      const count = chunksOf(sessionId).length;
-      await page.waitForTimeout(400);
-      expect(chunksOf(sessionId)).toHaveLength(count);
-    }).toPass();
+    await settled(page, sessionId);
     return sessionId;
   }
 
@@ -188,7 +194,7 @@ test.describe("limits", () => {
   test("a chunk goes early at 200 KB", async ({ visitor }) => {
     const page = await visitor.newPage();
     const sessionId = await visitMovingPage(page);
-    const before = chunksOf(sessionId).length;
+    const before = await settled(page, sessionId);
     const add = (chars: number) => page.evaluate((length) => {
       const text = document.createElement("p");
       text.textContent = "fern ".repeat(length / 5);
@@ -206,9 +212,9 @@ test.describe("limits", () => {
     const sessionId = await visitMovingPage(page);
     await page.mouse.move(10, 10);
     await pass(page, 4 * MINUTE);
-    const during = chunksOf(sessionId).length;
+    const during = await settled(page, sessionId);
     await pass(page, 1.5 * MINUTE);
-    const paused = chunksOf(sessionId).length;
+    const paused = await settled(page, sessionId);
     expect(paused).toBeGreaterThan(during);
     await pass(page, 5 * MINUTE);
     expect(chunksOf(sessionId)).toHaveLength(paused);
@@ -229,13 +235,13 @@ test.describe("limits", () => {
     }
     await page.mouse.move(100, 10);
     await pass(page, MINUTE);
-    const before = chunksOf(sessionId).length;
+    const before = await settled(page, sessionId);
     await pass(page, 20_000);
     expect(chunksOf(sessionId).length).toBeGreaterThan(before);
 
     await page.clock.fastForward(4 * MINUTE);
     await pass(page, 20_000);
-    const after = chunksOf(sessionId).length;
+    const after = await settled(page, sessionId);
     await page.mouse.move(200, 10);
     await pass(page, MINUTE);
     // Nor does the next page of the same session record.
@@ -250,8 +256,9 @@ test.describe("limits", () => {
   test("recording stops at 20 MB, and events continue", async ({ visitor }) => {
     const page = await visitor.newPage();
     const sessionId = await visitMovingPage(page);
-    execute("UPDATE sessions SET replay_bytes = 20000000 WHERE id = ?", sessionId);
-    const before = chunksOf(sessionId).length;
+    // What the server answers then. That it does is checked in tests/workers/replay.ts.
+    await page.route("**/v1/replay/**", (route) => route.fulfill({ status: 413, headers: { "access-control-allow-origin": "*" } }));
+    const before = await settled(page, sessionId);
     const requests: string[] = [];
     page.on("request", (req) => requests.push(req.url()));
     await page.mouse.move(10, 10);
