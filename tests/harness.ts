@@ -4,7 +4,7 @@ import { type ChildProcess, execFileSync } from "node:child_process";
 import { request } from "node:http";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
-  assertPortsFree, DASHBOARD, INGEST, localEnv, prepareDatabase, root,
+  assertPortsFree, DASHBOARD, INGEST, localEnv, prepareDatabase, root, SAMPLE,
   startAccess, startApp, STATE, stopApps, waitFor,
 } from "../scripts/local.ts";
 
@@ -19,6 +19,24 @@ export type Platform = {
   stop(): Promise<void>;
 };
 
+/** The local database file, which the migrations create. */
+function openDatabase(options: { readOnly: boolean }) {
+  const folder = `${STATE}/v3/d1/miniflare-D1DatabaseObject`;
+  const files = readdirSync(folder).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
+  if (files.length !== 1) throw new Error(`Expected one local database, found ${files.length}`);
+  return new DatabaseSync(`${folder}/${files[0]}`, options);
+}
+
+/** A second site, for checking that sites are kept apart. */
+export const OTHER_SITE = { key: "other-site", origin: "https://other.example" };
+
+function addOtherSite() {
+  const db = openDatabase({ readOnly: false });
+  db.prepare("INSERT INTO sites (id, name, public_key, origins, timezone) VALUES ('other', 'Other', ?, ?, 'Asia/Seoul')")
+    .run(OTHER_SITE.key, JSON.stringify([OTHER_SITE.origin]));
+  db.close();
+}
+
 /** Build both Workers and run them locally on empty storage. */
 export async function startPlatform(): Promise<Platform> {
   const env = localEnv(PROBE_TOKEN);
@@ -28,6 +46,7 @@ export async function startPlatform(): Promise<Platform> {
   rmSync(STATE, { recursive: true, force: true });
   execFileSync("pnpm", ["build"], { cwd: root, env, stdio: ["ignore", "ignore", "inherit"] });
   prepareDatabase(env);
+  addOtherSite();
 
   const access = await startAccess();
   const apps: ChildProcess[] = [];
@@ -64,10 +83,7 @@ export async function startPlatform(): Promise<Platform> {
  * that shows it. Opened read-only, so it cannot disturb the running Workers.
  */
 export function query<Row = Record<string, unknown>>(sql: string, ...params: SQLInputValue[]): Row[] {
-  const folder = `${STATE}/v3/d1/miniflare-D1DatabaseObject`;
-  const files = readdirSync(folder).filter((f) => f.endsWith(".sqlite") && f !== "metadata.sqlite");
-  if (files.length !== 1) throw new Error(`Expected one local database, found ${files.length}`);
-  const db = new DatabaseSync(`${folder}/${files[0]}`, { readOnly: true });
+  const db = openDatabase({ readOnly: true });
   try {
     return db.prepare(sql).all(...params).map((row) => ({ ...row })) as Row[];
   } finally {
@@ -96,11 +112,11 @@ export const postProbe = (path: string, body: BodyInit, token = PROBE_TOKEN) =>
  * is still being sent, the local server's write can fail with EPIPE, which it
  * reports as a 500. Sending no more than this leaves nothing to interrupt.
  */
-export const postDeclaring = (path: string, size: number) =>
+export const postDeclaring = (path: string, size: number, headers: Record<string, string> = {}) =>
   new Promise<number | undefined>((resolve, reject) => {
-    const req = request(`${INGEST}/probe/${path}`, {
+    const req = request(`${INGEST}${path}`, {
       method: "POST",
-      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size },
+      headers: { "x-probe-token": PROBE_TOKEN, "content-length": size, ...headers },
       timeout: 10_000,
     }, (res) => {
       resolve(res.statusCode);
@@ -112,4 +128,23 @@ export const postDeclaring = (path: string, size: number) =>
     req.write(Buffer.alloc(1024));
   });
 
-export const postEvents = (rows: unknown) => postProbe("events", JSON.stringify(rows));
+export const postProbeEvents = (rows: unknown) => postProbe("events", JSON.stringify(rows));
+
+export const newId = () => randomBytes(16).toString("hex");
+
+/** A valid batch: a new visit to the seeded sample site, with one page view. */
+export const makeBatch = (path = "/") => {
+  const startedAt = Date.now();
+  return {
+    site: "sample-site",
+    session: { id: newId(), startedAt, entryPath: path },
+    events: [{ type: "pageview", id: newId(), startedAt, path, isEntry: true }],
+  };
+};
+
+export const postBatch = (batch: unknown, origin = SAMPLE) =>
+  fetch(`${INGEST}/v1/events`, {
+    method: "POST",
+    body: typeof batch === "string" ? batch : JSON.stringify(batch),
+    headers: { "content-type": "text/plain", origin },
+  });
