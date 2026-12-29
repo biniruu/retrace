@@ -68,7 +68,8 @@ pre { margin: 0 0 0.75rem; padding: 0.75rem 1rem; overflow-x: auto; border: 1px 
 .timeline input { display: block; width: 100%; margin: 0; padding: 0; accent-color: var(--accent); }
 .mark.page { background: #55606a; }
 .mark.event { background: #1b5fa8; }
-.mark.rage { background: #a3201a; }
+/* The same click can be a dead one too. */
+.mark.rage { z-index: 1; background: #a3201a; }
 .mark.dead { background: #b27a00; }
 .mark.quick { background: #7b3fa0; }
 .playbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }

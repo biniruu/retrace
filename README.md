@@ -1,8 +1,30 @@
 # Retrace
 
-A small, self-run alternative to Hotjar on Cloudflare's free plan. See [SPEC.md](SPEC.md).
+A small, self-run alternative to Hotjar on Cloudflare's free plan: session replays, heatmaps, statistics and funnels for a few content sites of your own. What visitors type and their IP addresses are never stored. See [SPEC.md](SPEC.md) for what it does and why.
 
-Status: milestone 0 is deployed and measured. Tracking, consent and replays work locally, but are not deployed: visit the sample site under `pnpm dev`, then watch the visit in the dashboard.
+| | |
+|---|---|
+| ![A replay, with a rage click marked in the list beside it](docs/images/replay.png) | ![A click heatmap over the page it is about](docs/images/heatmap.png) |
+| ![The overview, with visits by day](docs/images/overview.png) | ![A funnel from any page to a newsletter sign-up](docs/images/funnel.png) |
+
+These show the demo, whose data is all generated. `pnpm demo` runs it on your computer.
+
+Status: everything works locally. Only milestone 0, a trial of the platform, is deployed: [TODO.md](TODO.md) has what is left.
+
+## How it works
+
+```
+Tracked site                      Cloudflare
+r.js, recorder.js  -- events -->  ingest Worker  -->  D1: visits, clicks, events
+                   -- replay -->                 -->  R2: replay files
+You  -->  Cloudflare Access  -->  dashboard Worker, which reads both
+```
+
+- **The tracker** is one small script (at most 10 KB gzipped). It loads the recorder, rrweb, only when a visit may be recorded, and masks what is typed before anything leaves the page.
+- **The ingest Worker** checks each batch and stores it. It writes replay files to R2 without reading them, because the free plan allows 10 ms of CPU per request. Every batch can be sent again without counting twice.
+- **The dashboard** is a set of pages built in advance, and an API that reads the database. Replays and heatmaps are drawn in the browser, inside a frame that runs no scripts.
+- **Two Workers, not one**, so that a mistake in the dashboard cannot stop visits from being stored.
+- **Limits are part of the design:** at most 300 MB of replays a day, replays gone after 30 days, and statistics after 12 months.
 
 ## Commands
 
@@ -15,7 +37,7 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm typecheck` | Type-check both Workers, the scripts and the tests |
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
-| `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium` |
+| `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium`. Set `E2E_CHROMIUM` to the path of another Chrome or Edge to test that one |
 | `pnpm demo` | Run the public demo on port 3001, with generated data of its own in `.local/demo`. The first start takes a minute to fill it |
 | `pnpm test:demo` | Build the demo, fill it twice and check in Chromium that it is open, unchangeable and always the same |
 | `pnpm demo:record` | Make the demo's recordings again, after a change to the sample site or the tracker |
@@ -47,7 +69,7 @@ Follow [docs/INSTALL.md](docs/INSTALL.md): the script tag, the Content Security 
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
 | `migrations` | D1 schema |
-| `docs` | How to add Retrace to a site |
+| `docs` | How to add Retrace to a site, and the pictures above |
 | `scripts` | `pnpm dev` and `pnpm site`, and the local setup they share with the tests, which adds the sample site to the local database |
 | `tests` | Worker, dev-server, unit and browser tests, and CPU measurement |
 
