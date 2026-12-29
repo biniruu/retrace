@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { query, storedFiles } from "../harness.ts";
-import { changePage, chunksOf, expect, leave, recordedVisit, sendNow, test, visit } from "./visit.ts";
+import { changePage, chunksOf, expect, leave, leaveOnce, recordedVisit, sendNow, test, visit } from "./visit.ts";
 
 const replayOf = (page: Page) => page.frameLocator("iframe[title='Recorded page']");
 const position = (page: Page) => page.getByRole("slider", { name: "Position" });
@@ -279,10 +279,12 @@ test("a 5-minute visit starts to play within 3 seconds on broadband", async ({ v
   const sessionId = await recordedVisit(visited);
   for (let second = 0; second < 300; second += 10) {
     await visited.mouse.move(second, 200);
+    const chunk = visited.waitForResponse(/\/v1\/replay\//);
     await visited.clock.runFor(10_000);
+    // The page's clock runs ahead of the network, which has to keep up.
+    await chunk;
   }
-  await visited.close();
-  await expect.poll(() => storedFiles(`replays/sample/${sessionId}/`).length).toBeGreaterThan(28);
+  await leaveOnce(visited, () => expect(storedFiles(`replays/sample/${sessionId}/`).length).toBeGreaterThan(28));
   const files = storedFiles(`replays/sample/${sessionId}/`);
   expect(files.reduce((sum, { body }) => sum + body.length, 0) / files.length).toBeGreaterThan(10_000);
 

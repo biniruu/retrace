@@ -166,6 +166,26 @@ CPU time as reported by Cloudflare, in whole milliseconds. The limit is 10 ms.
 - **Request logs stay off for the ingest and demo Workers.** Cloudflare's logs include visitor IP addresses and approximate location, which section 5 forbids storing. They were on only while measuring generated traffic.
 - Not yet seen on Cloudflare: the daily cleanup, which first runs at 03:00 UTC. It passes locally.
 
+### Speed and database use with a year of data (local, 2026-12-28)
+
+Measured with `pnpm measure` in a cloud container, on 12,000 visits of one site: 48,000 page views and movement grids of 300 cells, 96,000 clicks and 24,000 events. Rows read are as D1's local simulator counts them.
+
+| Request | 30 days: p99 time | Rows read | 12 months: p99 time | Rows read |
+|---|---|---|---|---|
+| Overview | 37 ms | 47,600 | 201 ms | 432,000 |
+| Recordings | 16 ms | 100 | 17 ms | 100 |
+| Recordings that left a funnel | 26 ms | 19,300 | 141 ms | 234,000 |
+| Heatmap: pages to choose from | 20 ms | 7,900 | 54 ms | 96,000 |
+| Heatmap: clicks | 23 ms | 14,400 | 69 ms | 102,000 |
+| Heatmap: movement | 97 ms | 306,500 | 123 ms | 355,400 |
+| Heatmap: scroll | 27 ms | 13,400 | 39 ms | 107,000 |
+| Events | 32 ms | 4,100 | 71 ms | 48,100 |
+| Funnel of 4 steps | 54 ms | 75,300 | 392 ms | 916,000 |
+
+- Every answer is under the 500 ms target, also for 12 months. Time on Cloudflare is not yet measured; that is part of task 1.32.
+- A busy day of 20 overviews, 50 lists, 10 click maps, 5 movement maps and 5 funnels over 30 days reads about 3.1 million rows. A usual day, with a few of each, stays well under 1 million, of 5 million allowed. So there are no daily totals.
+- Movement maps read the most, because every cell of a grid counts, about four times. That is why they use the newest 500 page views at most.
+
 ## 4. Tracking script
 
 ### Installation
@@ -384,7 +404,7 @@ Images and fonts load from the live site, so an old replay can look different if
 - Choose a page, device type, and click, movement or scroll view.
 - Background: the full snapshot from the newest matching page view that still has a replay, shown in a sandboxed iframe.
 - **Clicks** are placed by finding the stored selector in the snapshot. If it is missing, the page position is used, and the number placed that way is shown. Selecting an element shows its clicks and share of the total. Rage and dead clicks can be shown alone.
-- **Movement** adds up the grids, of the newest 2,000 page views at most.
+- **Movement** adds up the grids, of the newest 500 page views at most.
 - **Scroll** shows the share of page views reaching each depth and marks the average first screen.
 - Below 30 page views, a small-sample notice appears.
 

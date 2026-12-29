@@ -118,8 +118,15 @@ function statements(batch: EventBatch, site: Site, request: Request): D1Prepared
           event.relX, event.relY, event.pageXPct, event.pageY, Number(event.isRage), Number(event.isDead),
         );
       case "move": {
-        const samples = event.cells.reduce((sum, value, i) => (i % 2 === 1 ? sum + value : sum), 0);
-        return sql(upsertMoves, event.pageviewId, sessionId, site.id, device, JSON.stringify(event.cells), samples);
+        // By cell, which the database adds up far faster than a list of pairs.
+        const grid: Record<number, number> = {};
+        let samples = 0;
+        for (let i = 0; i < event.cells.length; i += 2) {
+          const [cell, count] = [event.cells[i], event.cells[i + 1]];
+          grid[cell] = (grid[cell] ?? 0) + count;
+          samples += count;
+        }
+        return sql(upsertMoves, event.pageviewId, sessionId, site.id, device, JSON.stringify(grid), samples);
       }
       case "custom": {
         const ms = plausible(event.ts);

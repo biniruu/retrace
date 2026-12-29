@@ -6,11 +6,14 @@ import {
 
 // Local upper bounds for Worker CPU per request. Neither is Cloudflare's billed
 // figure, but both sit above the Worker's own CPU time on this machine:
-//   mean CPU: all CPU used by workerd, including its D1 and R2 simulators
+//   mean CPU: all CPU used by workerd, including its D1 and R2 simulators, in
+//             steps of 5 ms, because it is reported in whole seconds
 //   p99 wall: round trip as seen by the client; CPU time cannot exceed it
 
-const WARMUP = 100;
-const REQUESTS = 500;
+const WARMUP = 50;
+const REQUESTS = 200;
+/** The target in SPEC section 11, for a 30-day range. */
+const MAX_ANSWER_MS = 500;
 const YEAR_OF_SESSIONS = 12_000; // 1,000 visits a month, 4 pages each
 
 /** CPU milliseconds used so far by the workerd processes in a process group. */
@@ -28,17 +31,57 @@ function workerdCpuMs(group: number): number {
   return total;
 }
 
-/** Add a year of visits to the sample site, directly in the database. */
+/** Add a year of visits to the sample site, directly in the database: 4 pages, 8 clicks and 2 events each. */
 function seedYear() {
   const numbers = (count: number) => `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ${count - 1})`;
-  const time = (i: string) => `(${Date.now()} - (${i} * 86400000 / ${YEAR_OF_SESSIONS} * 365))`;
-  execute(`INSERT INTO sessions (id, site_id, started_at, last_seen_at, local_day, entry_path, exit_path, pageview_count, active_ms)
-    ${numbers(YEAR_OF_SESSIONS)} SELECT printf('%032x', i), 'sample', ${time("i")}, ${time("i")},
-      date(${time("i")} / 1000, 'unixepoch'), '/', '/about', 4, 60000 FROM n`);
-  execute(`INSERT INTO pageviews (id, site_id, session_id, path, started_at, local_day)
-    ${numbers(YEAR_OF_SESSIONS * 4)} SELECT printf('%032x', i), 'sample', printf('%032x', i / 4), '/page-' || (i % 4),
-      ${time("(i / 4)")}, date(${time("(i / 4)")} / 1000, 'unixepoch') FROM n`);
+  const now = Date.now();
+  const time = (i: string) => `(${now} - (${i} * 86400000 / ${YEAR_OF_SESSIONS} * 365))`;
+  const day = (i: string) => `date(${time(i)} / 1000, 'unixepoch')`;
+  const oneOf = (values: string[], i: string) => `json_extract('${JSON.stringify(values)}', '$[' || (${i} % ${values.length}) || ']')`;
+  const device = (i: string) => oneOf(["desktop", "mobile", "desktop", "tablet"], i);
+  const insert = (table: string, count: number, columns: Record<string, string>) =>
+    execute(`INSERT INTO ${table} (${Object.keys(columns).join(", ")}) ${numbers(count)} SELECT ${Object.values(columns).join(", ")} FROM n`);
+  const id = (i: string) => `printf('%032x', ${i})`;
+  insert("sessions", YEAR_OF_SESSIONS, {
+    id: id("i"), site_id: "'sample'", started_at: time("i"), last_seen_at: `${time("i")} + 60000`, local_day: day("i"), entry_path: "'/page-0'", exit_path: "'/page-3'",
+    visitor_id: id("i / 2"), is_returning: "i % 2", referrer_host: "'site-' || (i % 40) || '.example'", country: oneOf(["NL", "DE", "US", "GB", "FR"], "i"),
+    device: device("i"), browser: oneOf(["Chrome", "Safari", "Firefox"], "i"), pageview_count: "4", active_ms: "i % 300 * 1000", replay_chunks: "1",
+  });
+  insert("pageviews", YEAR_OF_SESSIONS * 4, {
+    id: id("i"), site_id: "'sample'", session_id: id("i / 4"), path: "'/page-' || (i % 4)", started_at: `${time("(i / 4)")} + i % 4 * 10000`, local_day: day("(i / 4)"),
+    is_entry: "i % 4 = 0", device: device("(i / 4)"), max_scroll_pct: "i % 101", doc_w: "1280", doc_h: "3000", view_h: "720", has_snapshot: "1",
+  });
+  insert("clicks", YEAR_OF_SESSIONS * 8, {
+    id: id("i"), site_id: "'sample'", session_id: id("i / 8"), pageview_id: id("i / 2"), path: "'/page-' || (i / 2 % 4)", ts: `${time("(i / 8)")} + i % 8 * 5000`,
+    device: device("(i / 8)"), selector: "'#element-' || (i % 200)", rel_x: "i % 100", rel_y: "i % 90", page_x_pct: "50", page_y: "i % 3000",
+  });
+  const cells = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [i * 7, (i % 9) + 1]));
+  insert("move_grids", YEAR_OF_SESSIONS * 4, {
+    pageview_id: id("i"), site_id: "'sample'", path: "'/page-' || (i % 4)", device: device("(i / 4)"), local_day: day("(i / 4)"),
+    cells: `'${JSON.stringify(cells)}'`, samples: "1500",
+  });
+  insert("events", YEAR_OF_SESSIONS * 2, {
+    id: id("i"), site_id: "'sample'", session_id: id("i / 2"), pageview_id: id("i * 2"), ts: `${time("(i / 2)")} + 15000 + i % 2 * 1000`, local_day: day("(i / 2)"),
+    name: "'event-' || (i % 20)", source: "'code'",
+  });
+  execute("INSERT INTO funnels VALUES (?, 'sample', 'Funnel', ?, 1)", FUNNEL, JSON.stringify([
+    { type: "page", path: "/page-0" }, { type: "page", path: "/page-*" }, { type: "event", source: "code", name: "event-1" }, { type: "page", path: "/page-3" },
+  ]));
 }
+
+const FUNNEL = "f".repeat(32);
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+/** What each page of the dashboard asks for, by the number of days. */
+const pagesOf = (days: number): [string, string][] => {
+  const range = `site=sample&from=${daysAgo(days - 1)}&to=${daysAgo(0)}`;
+  const heatmap = `heatmap?${range}&path=/page-1&device=desktop&view=`;
+  return [
+    ["overview", `stats?${range}`], ["recordings", `sessions?${range}`],
+    ["recordings that left a funnel", `sessions?${range}&funnel=${FUNNEL}&stopped=2`],
+    ["heatmap, list of pages", `heatmap/pages?${range}`], ["heatmap, clicks", `${heatmap}clicks`], ["heatmap, movement", `${heatmap}moves`],
+    ["heatmap, scroll", `${heatmap}scroll`], ["events", `events?${range}`], ["funnel", `funnels/${FUNNEL}?${range}`],
+  ];
+};
 
 const platform = await startPlatform();
 try {
@@ -60,7 +103,8 @@ try {
     return postBatch({ ...batch, events: [first, move, ...others] });
   };
 
-  const scenarios: ["ingest" | "dashboard", string, number, (i: number) => Promise<Response>][] = [
+  type Scenario = ["ingest" | "dashboard", string, number, (i: number) => Promise<Response>];
+  const scenarios: Scenario[] = [
     ["ingest", "health (overhead only)", 200, () => fetch(`${INGEST}/health`)],
     ["ingest", "config", 200, () => fetch(`${INGEST}/v1/config/sample-site`)],
     ["ingest", "events, one page view", 204, () => postBatch(makeBatch())],
@@ -68,7 +112,9 @@ try {
     ["ingest", "replay chunk, 20 KB", 204, (i) => postChunk(`${id}/${pageview}/${i % 20}?enc=gz`, chunk)],
     ["dashboard", "static shell", 200, () => fetch(DASHBOARD)],
     ["dashboard", "API refused, no token", 401, () => fetch(`${DASHBOARD}/api/sessions`)],
-    ["dashboard", "API, list of sessions", 200, () => fetch(`${DASHBOARD}/api/sessions`, { headers })],
+    ...[30, 365].flatMap((days) => pagesOf(days).map(([name, path]): Scenario =>
+      ["dashboard", `API, ${days} days: ${name}`, 200, () => fetch(`${DASHBOARD}/api/${path}`, { headers })])),
+    ["dashboard", "API, sites", 200, () => fetch(`${DASHBOARD}/api/sites`, { headers })],
     ["dashboard", "API, one session", 200, () => fetch(`${DASHBOARD}/api/sessions/${id}`, { headers })],
     ["dashboard", "API, one chunk", 200, () => fetch(`${DASHBOARD}/api/sessions/${id}/chunks/${pageview}/0`, { headers })],
   ];
@@ -94,11 +140,13 @@ try {
       worker: app,
       request: name,
       "mean CPU ms": +(cpu / REQUESTS).toFixed(2),
-      "p50 wall ms": +wall[REQUESTS / 2].toFixed(2),
-      "p99 wall ms": +wall[REQUESTS * 0.99].toFixed(2),
+      "p50 wall ms": +wall[Math.floor(REQUESTS / 2)].toFixed(2),
+      "p99 wall ms": +wall[Math.floor(REQUESTS * 0.99)].toFixed(2),
     });
   }
   console.table(results);
+  const slow = results.filter((result) => result.request.includes("30 days") && result["p99 wall ms"] > MAX_ANSWER_MS);
+  if (slow.length > 0) throw new Error(`Slower than ${MAX_ANSWER_MS} ms: ${slow.map((result) => result.request).join(", ")}`);
   console.log("sessions stored:", query("SELECT COUNT(*) AS count FROM sessions")[0].count);
 } finally {
   await platform.stop();

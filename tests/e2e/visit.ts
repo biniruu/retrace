@@ -106,8 +106,19 @@ export async function recordedVisit(page: Page, path = "/"): Promise<string> {
   return sessionId;
 }
 
-/** Leave the page, and wait until a chunk holding `text` has arrived. */
-export async function leave(page: Page, sessionId: string, text: string) {
+/**
+ * Leave the page once `check` passes. The two local Workers share one database
+ * file, which can refuse a change while the other uses it. A page that has gone
+ * cannot send again, so everything has to be stored before.
+ */
+export async function leaveOnce(page: Page, check: () => void) {
+  await expect(async () => {
+    await sendNow(page);
+    check();
+  }).toPass();
   await page.goto("about:blank");
-  await expect(() => expect(chunksOf(sessionId).map((chunk) => chunk.text).join("\n")).toContain(text)).toPass();
 }
+
+/** Leave the page once a chunk holding `text` has arrived. */
+export const leave = (page: Page, sessionId: string, text: string) =>
+  leaveOnce(page, () => expect(chunksOf(sessionId).map((chunk) => chunk.text).join("\n")).toContain(text));

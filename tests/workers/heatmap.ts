@@ -28,10 +28,10 @@ const addClick = (view: Added, selector: string, relX: number, relY: number, mor
     selector, rel_x: relX, rel_y: relY, page_x_pct: 40, page_y: 300, ...more,
   });
 
-const addMoves = (view: Added, cells: number[]) =>
+const addMoves = (view: Added, cells: Record<number, number>) =>
   insert("move_grids", {
     pageview_id: view.id, site_id: SITE, path: view.path, device: view.device, local_day: dayOf(view.startedAt), cells: JSON.stringify(cells),
-    samples: cells.reduce((sum, value, i) => sum + (i % 2 ? value : 0), 0),
+    samples: Object.values(cells).reduce((sum, count) => sum + count, 0),
   });
 
 const ask = async (query: string) => {
@@ -55,9 +55,9 @@ test("each view matches a small dataset counted by hand", async () => {
   addClick(b, "#buy", 90, 10, { is_dead: 1 });
   addClick(c, "main > p", 10, 10);
   for (const other of others) addClick(other, "#buy", 50, 50);
-  addMoves(a, [5, 2, 60, 1]);
-  addMoves(b, [60, 4, 7, 3]);
-  for (const other of others) addMoves(other, [5, 100]);
+  addMoves(a, { 5: 2, 60: 1 });
+  addMoves(b, { 60: 4, 7: 3 });
+  for (const other of others) addMoves(other, { 5: 100 });
 
   const clicks = await ask("path=/a&device=desktop&view=clicks");
   assert.equal(clicks.views, 3);

@@ -8,7 +8,8 @@ import { db } from "./storage";
 const MAX_PAGES = 200;
 /** What is left out is the least clicked, and the oldest movement. */
 const MAX_CLICK_GROUPS = 2000;
-const MAX_GRIDS = 2000;
+/** Every cell of a grid counts as a row read, and often as four. */
+const MAX_GRIDS = 500;
 /** Clicks within this many percent of an element's size are shown as one. */
 const GROUP_PCT = 4;
 
@@ -43,19 +44,14 @@ const CLICKS = `
   GROUP BY selector, CAST(rel_x / ${GROUP_PCT} AS INTEGER), CAST(rel_y / ${GROUP_PCT} AS INTEGER)
   ORDER BY clicks DESC, selector LIMIT ${MAX_CLICK_GROUPS}`;
 
-// Each grid is a list of cell, count, cell, count and so on. It is added up here
-// because reading it all in the Worker would take too much of its time.
+// Each grid is an object of counts by cell. They are added up here because
+// reading them all in the Worker would take too much of its time.
 const MOVES = `
-  WITH grids AS (
-    SELECT pageview_id, cells FROM move_grids
-    WHERE site_id = ? AND path = ? AND local_day BETWEEN ? AND ? AND device = ?
-    ORDER BY local_day DESC LIMIT ${MAX_GRIDS}),
-  numbers AS (
-    SELECT item.key % 2 AS is_count, item.value AS cell,
-      LEAD(item.value) OVER (PARTITION BY pageview_id ORDER BY item.key) AS samples
-    FROM grids, json_each(grids.cells) AS item)
-  SELECT cell, SUM(samples) AS samples, (SELECT COUNT(*) FROM grids) AS views
-  FROM numbers WHERE NOT is_count GROUP BY cell ORDER BY cell`;
+  WITH grids AS MATERIALIZED (
+    SELECT cells FROM move_grids WHERE site_id = ? AND path = ? AND local_day BETWEEN ? AND ? AND device = ?
+    ORDER BY local_day DESC LIMIT ${MAX_GRIDS})
+  SELECT CAST(item.key AS INTEGER) AS cell, SUM(item.value) AS samples, (SELECT COUNT(*) FROM grids) AS views
+  FROM grids CROSS JOIN json_each(grids.cells) AS item GROUP BY item.key ORDER BY cell`;
 
 export async function getHeatmap({ siteId, from, to, path, device, view }: HeatmapQuery): Promise<Heatmap> {
   const ofPage = "site_id = ? AND local_day BETWEEN ? AND ? AND path = ? AND device = ? AND session_id IS NOT NULL";

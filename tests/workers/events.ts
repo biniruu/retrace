@@ -160,7 +160,7 @@ test("every event type is stored in its own table", async () => {
     device: "mobile", selector: "#tip-button", rel_x: 25, rel_y: 50, page_x_pct: 12.5, page_y: 640, is_rage: 1, is_dead: 0,
   }]);
   assert.deepEqual(query("SELECT * FROM move_grids WHERE pageview_id = ?", pageview.id), [{
-    pageview_id: pageview.id, site_id: "sample", path: "/ferns", device: "mobile", local_day: day, cells: "[3,2,60,5]", samples: 7,
+    pageview_id: pageview.id, site_id: "sample", path: "/ferns", device: "mobile", local_day: day, cells: '{"3":2,"60":5}', samples: 7,
   }]);
   assert.deepEqual(query("SELECT * FROM events WHERE session_id = ?", id), [{
     id: custom.id, site_id: "sample", session_id: id, pageview_id: pageview.id, ts: custom.ts, local_day: day,
