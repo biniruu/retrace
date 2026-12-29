@@ -37,7 +37,7 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm typecheck` | Type-check both Workers, the scripts and the tests |
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
-| `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium`. Set `E2E_CHROMIUM` to the path of another Chrome or Edge to test that one |
+| `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium`. Set `E2E_CHROMIUM` to the path of another browser built on Chromium, such as Chrome or Edge, to use that one instead; `pnpm test:demo` takes it too |
 | `pnpm demo` | Run the public demo on port 3001, with generated data of its own in `.local/demo`. The first start takes a minute to fill it |
 | `pnpm test:demo` | Build the demo, fill it twice and check in Chromium that it is open, unchangeable and always the same |
 | `pnpm demo:record` | Make the demo's recordings again, after a change to the sample site or the tracker |
