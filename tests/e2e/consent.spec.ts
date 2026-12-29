@@ -17,11 +17,15 @@ const button = (page: Page, name: string) => banner(page).getByRole("button", { 
 /** What the page has sent since this call, apart from asking for the config. */
 function watch(page: Page) {
   const sent: { path: string; body: string }[] = [];
+  let refused = 0;
   page.on("request", (req) => {
     const { port, pathname } = new URL(req.url());
     if (port === "3002" && req.method() === "POST") sent.push({ path: pathname.split("/")[2], body: req.postData() ?? "" });
   });
+  page.on("response", (res) => { if (res.status() === 500 && new URL(res.url()).pathname === "/v1/events") refused++; });
   return {
+    /** Batches answered with 500, because the local database was busy. The tracker sends each of them again. */
+    refused: () => refused,
     paths: () => sent.map(({ path }) => path),
     batches: () => sent.filter(({ path }) => path === "events").map(({ body }) => JSON.parse(body)),
   };
@@ -52,10 +56,15 @@ async function openPage(context: BrowserContext, consentMode: ConsentMode, path 
   return { page, sent };
 }
 
+/** Wait until the page count is stored. A page that has gone cannot send it again. */
+const countStored = (sent: ReturnType<typeof watch>) =>
+  expect.poll(() => query("SELECT 1 FROM pageviews WHERE id = ?", sent.batches()[0]?.events[0].id ?? ""), { timeout: 10_000 }).toHaveLength(1);
+
 /** One anonymous page count, and nothing on the device. */
 async function expectOneCount(sent: ReturnType<typeof watch>, path: string) {
-  expect(sent.paths()).toEqual(["events"]);
-  const [batch] = sent.batches();
+  expect(sent.paths()).toEqual(Array(1 + sent.refused()).fill("events"));
+  const [batch, ...again] = sent.batches();
+  for (const other of again) expect(other).toEqual(batch);
   expect(Object.keys(batch).sort()).toEqual(["events", "session", "site", "viewport"]);
   expect(batch.session).toBeNull();
   expect(batch.events).toEqual([expect.objectContaining({ type: "pageview", path, activeMs: 0, maxScrollPct: 0 })]);
@@ -79,7 +88,7 @@ test.describe("what each mode sends", () => {
   test("split: one anonymous page count before a choice", async ({ visitor }) => {
     const { page, sent } = await openPage(visitor, "split");
     await expect(banner(page)).toBeVisible();
-    await expect.poll(() => sent.paths()).toEqual(["events"]);
+    await countStored(sent);
     expect(await deviceStorage(page)).toEqual([]);
     await useAndLeave(page);
     await expectOneCount(sent, "/");
@@ -123,6 +132,7 @@ test.describe("what each mode sends", () => {
       await page.waitForTimeout(300);
       await expect(banner(page)).toHaveCount(0);
       expect(await deviceStorage(page)).toEqual(["retrace-choice"]);
+      if (mode === "split") await countStored(sent);
       await useAndLeave(page);
       if (mode === "split") await expectOneCount(sent, "/");
       else expect(sent.paths()).toEqual([]);
@@ -138,6 +148,7 @@ test.describe("what each mode sends", () => {
       await consent(page, "accept");
       await consent(page, "open");
       await expect(banner(page)).toHaveCount(0);
+      if (mode === "split") await countStored(sent);
       await useAndLeave(page);
       if (mode === "split") await expectOneCount(sent, "/");
       else expect(sent.paths()).toEqual([]);
@@ -320,6 +331,11 @@ test.describe("a change of mind", () => {
     ...["pageviews", "clicks", "events"].flatMap((table) => query(`SELECT * FROM ${table} WHERE session_id = ?`, sessionId)),
     ...query("SELECT * FROM sessions WHERE id = ?", sessionId), ...storedFiles(`replays/sample/${sessionId}/`),
   ];
+  /**
+   * Wait until the server has confirmed the deletion, which is when the device
+   * forgets the session too. While the local database is busy, that takes a few tries.
+   */
+  const confirmed = (page: Page) => expect.poll(() => deviceStorage(page), { timeout: 20_000 }).toEqual(["retrace-choice"]);
 
   test("declining after accepting deletes the session, and nothing more is sent", async ({ visitor }) => {
     const page = await visitor.newPage();
@@ -334,9 +350,8 @@ test.describe("a change of mind", () => {
 
     await consent(page, "open");
     await button(page, "Decline").click();
-    await expect.poll(() => traces(sessionId)).toEqual([]);
-    // Until the server has confirmed it.
-    await expect.poll(() => deviceStorage(page)).toEqual(["retrace-choice"]);
+    await confirmed(page);
+    expect(traces(sessionId)).toEqual([]);
     const paths = sent.paths();
     expect(paths.at(-1)).toBe("forget");
     await useAndLeave(page);
@@ -359,10 +374,12 @@ test.describe("a change of mind", () => {
       await route.continue();
     });
     await page.getByText("Ferns like shade").click();
+    const arrived = page.waitForResponse("**/v1/events");
     await page.evaluate(() => dispatchEvent(new Event("pagehide")));
     await consent(page, "decline");
-    await expect.poll(() => traces(sessionId)).toEqual([]);
-    await page.waitForTimeout(1200);
+    // It brings the session back, so the deletion has to be asked for again after it.
+    await arrived;
+    await confirmed(page);
     expect(traces(sessionId)).toEqual([]);
   });
 
