@@ -33,7 +33,10 @@ async function open(page: Page, path: string) {
 
 test("every page says that this is a demo, and follows its own policy", async ({ page }) => {
   const problems: string[] = [];
-  page.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  page.on("console", (message) => {
+    // Full browsers ask for a tab icon, which there is not. Playwright's own Chromium does not ask.
+    if (message.type() === "error" && !message.location().url.endsWith("/favicon.ico")) problems.push(message.text());
+  });
   page.on("pageerror", (error) => problems.push(String(error)));
   for (const path of PAGES) {
     await page.goto(path);
