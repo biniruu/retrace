@@ -19,6 +19,8 @@ const ROUTES: { file: string; method: string; path: string; status: number; bad?
   { file: "sites", method: "GET", path: "/api/sites", status: 200 },
   { file: "sites", method: "POST", path: "/api/sites", status: 400, bad: { body: { key: "Not a key" } } },
   { file: "sites/[id]", method: "PUT", path: "/api/sites/none", status: 400, bad: { body: { settings: { name: "" } } } },
+  { file: "heatmap", method: "GET", path: `/api/heatmap?${recent()}&path=/&device=desktop&view=clicks`, status: 200, bad: { path: `/api/heatmap?${recent()}&path=/&device=desktop&view=x` } },
+  { file: "heatmap/pages", method: "GET", path: `/api/heatmap/pages?${recent()}`, status: 200, bad: { path: "/api/heatmap/pages?site=sample" } },
   { file: "usage", method: "GET", path: "/api/usage", status: 200 },
   { file: "sessions", method: "GET", path: `/api/sessions?${recent()}`, status: 200, bad: { path: "/api/sessions?site=sample&from=2026-02-30&to=2026-03-01" } },
   { file: "sessions/[id]", method: "GET", path: `/api/sessions/${none}`, status: 404 },
@@ -79,7 +81,7 @@ test("the API refuses bad input, and changes from another site", async () => {
 });
 
 test("pages have a strict Content Security Policy", async () => {
-  for (const path of ["/", "/recordings", "/sites", "/replay"]) {
+  for (const path of ["/", "/recordings", "/heatmaps", "/sites", "/replay"]) {
     const res = await fetch(`${DASHBOARD}${path}`);
     assert.equal(res.status, 200, path);
     const policy = Object.fromEntries((res.headers.get("content-security-policy") ?? "").split("; ").map((rule) => rule.split(/ (.*)/s)));

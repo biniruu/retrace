@@ -10,7 +10,7 @@ export type MarkKind = "page" | "event" | "rage" | "dead" | "quick";
 export type Mark = { kind: MarkKind; at: number; label: string };
 
 export const FULL_SNAPSHOT = 2;
-const META = 4;
+export const META = 4;
 /** Shorter ones are only the time it takes to start recording. */
 const SHORTEST_GAP_MS = 1500;
 

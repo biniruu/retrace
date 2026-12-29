@@ -238,7 +238,7 @@ rrweb leaves most inputs unmasked by default, so masking is set explicitly.
 | Click | Generated CSS selector from IDs, tags and positions, position within the element as a percentage, page position, device type. Never the element's text or value. |
 | Click event | On click, run `target.closest(selector)` for each click event in the site config; send its name on a match |
 | Movement | Counts in a grid of 50 columns by 20 px rows, one grid per page view, at most 2,000 cells |
-| Scroll | Deepest point reached, as a percentage of page height |
+| Scroll | Deepest point reached, as a percentage of page height, and the height of the window |
 
 ### Frustration signals
 
@@ -331,7 +331,7 @@ Times are UTC milliseconds. `local_day` is the date in the site's time zone, set
 |---|---|
 | `sites` | `id`, `name`, `public_key`, `origins`, `timezone`, `consent_mode`, `banner`, `mask_selectors`, `block_selectors`, `allowed_params`, `archived_at` |
 | `sessions` | `id`, `site_id`, `visitor_id?`, `is_returning`, `started_at`, `last_seen_at`, `local_day`, `entry_path`, `exit_path`, `referrer_host`, `utm_source`, `utm_medium`, `utm_campaign`, `country`, `device`, `browser`, `os`, `pageview_count`, `active_ms`, `rage_count`, `dead_count`, `quick_back_count`, `replay_bytes`, `replay_chunks` |
-| `pageviews` | `id`, `site_id`, `session_id?`, `path`, `started_at`, `local_day`, `is_entry`, `referrer_host`, `utm_*`, `country`, `device`, `active_ms`, `max_scroll_pct`, `doc_w`, `doc_h`, `has_snapshot` |
+| `pageviews` | `id`, `site_id`, `session_id?`, `path`, `started_at`, `local_day`, `is_entry`, `referrer_host`, `utm_*`, `country`, `device`, `active_ms`, `max_scroll_pct`, `doc_w`, `doc_h`, `view_h`, `has_snapshot` |
 | `clicks` | `id`, `site_id`, `session_id`, `pageview_id`, `path`, `ts`, `device`, `selector`, `rel_x`, `rel_y`, `page_x_pct`, `page_y`, `is_rage`, `is_dead` |
 | `move_grids` | `pageview_id`, `site_id`, `path`, `device`, `local_day`, `cells`, `samples` |
 | `events` | `id`, `site_id`, `session_id`, `pageview_id`, `ts`, `local_day`, `name`, `source` (`code` or `click`), `props` |
@@ -384,7 +384,7 @@ Images and fonts load from the live site, so an old replay can look different if
 - Choose a page, device type, and click, movement or scroll view.
 - Background: the full snapshot from the newest matching page view that still has a replay, shown in a sandboxed iframe.
 - **Clicks** are placed by finding the stored selector in the snapshot. If it is missing, the page position is used, and the number placed that way is shown. Selecting an element shows its clicks and share of the total. Rage and dead clicks can be shown alone.
-- **Movement** adds up the grids.
+- **Movement** adds up the grids, of the newest 2,000 page views at most.
 - **Scroll** shows the share of page views reaching each depth and marks the average first screen.
 - Below 30 page views, a small-sample notice appears.
 

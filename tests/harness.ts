@@ -154,7 +154,7 @@ export const makeBatch = (path = "/") => {
     session: { id: newId(), startedAt, entryPath: path, visitorId: null, ...NO_SOURCE },
     events: [{
       type: "pageview", id: newId(), startedAt, path, isEntry: true,
-      activeMs: 0, maxScrollPct: 0, docW: 1280, docH: 2000, ...NO_SOURCE,
+      activeMs: 0, maxScrollPct: 0, docW: 1280, docH: 2000, viewH: 720, ...NO_SOURCE,
     }],
   };
 };
