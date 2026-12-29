@@ -9,7 +9,7 @@ A small, self-run alternative to Hotjar on Cloudflare's free plan: session repla
 
 These show the demo, whose data is all generated. `pnpm demo` runs it on your computer.
 
-Status: everything works locally. Only milestone 0, a trial of the platform, is deployed: [TODO.md](TODO.md) has what is left.
+Status: deployed, with no real site connected yet. [TODO.md](TODO.md) has what is left.
 
 ## How it works
 

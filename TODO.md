@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: 1.31**, then 1.32, which both need the owner's approval. 1.29 waits for the owner to choose a site
+**Next task: 1.32**, which waits for the owner to decide about the CPU target. 1.29 waits for the owner to choose a site
 
 ## How to use this list
 
@@ -54,7 +54,7 @@ Can be done at any point.
 - [x] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
   - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". The build that is deployed now shows it on its first page; from 1.28 on, it is in the `cleanups` table. Record it in SPEC.md.
   - Confirmed on 2026-12-29 by reading the deployed `probe_cron` table, where the dashboard gets that time. The page itself was not opened, because it needs the owner's sign-in.
-  - After the deployment in 1.32, check the `cleanups` table too: the cleanup of the real tables has not run on Cloudflare yet.
+  - Still to check: the `cleanups` table. The cleanup of the real tables is deployed since 2026-12-29 and first runs at 03:00 UTC on 2026-12-30.
 - [x] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
   - Check: `git status` is clean, and `git ls-files` lists no `.env*`, `.local` or `node_modules` files.
   - Hosted on GitHub as `biniruu/retrace`. Checked at the first commit, `d1a5a9b`.
@@ -128,7 +128,7 @@ Can be done at any point.
 - [x] **1.24 [owner] 30-day replay expiry:** add the R2 lifecycle rule for `replays/`. Needs approval because it deletes deployed files. (§5)
   - Check: reading the rule back from Cloudflare shows the `replays/` prefix and 30 days.
   - Approved by the owner, added and read back on 2026-12-29: `replays/`, 2,592,000 seconds. Cloudflare's own rule for unfinished uploads is still there. Setting rules replaces the whole list, so send both.
-  - The bucket also holds 21 test files of milestone 0 under `probe/`, which the rule does not cover. Deleting them needs approval.
+  - The 21 test files of milestone 0 under `probe/`, which the rule does not cover, were deleted with the owner's approval on 2026-12-29.
 - [x] **1.25 Three browsers:** run the end-to-end tests in Chromium, Firefox and WebKit. (§11)
   - Check: `pnpm test:e2e` passes in all three.
 - [x] **1.26 Size limits and automatic checks:** core at most 10 KB gzipped; record the recorder's size and fail on growth over 10%. (§4)
@@ -137,7 +137,7 @@ Can be done at any point.
   - Check: a browser test on the sample page measures no added layout shift and no main-thread task over 50 ms from the core script.
 - [x] **1.28 Remove the milestone 0 probes:** routes, tables, `/ssr`, `PROBE_TOKEN` and their tests. Point the measuring scripts at the real routes. Dropping the deployed tables needs approval.
   - Check: searching `apps`, `config` and `tests` for `probe` finds nothing, and all tests pass.
-  - Still waiting for approval: `migrations/0005_drop_probes.sql` is not applied to the deployed database.
+  - `migrations/0005_drop_probes.sql` was applied to the deployed database on 2026-12-29, with the owner's approval.
 
 ### Go live
 
@@ -147,10 +147,13 @@ Can be done at any point.
   - Not ticked: the owner has not chosen the sites yet, so their time zones, private pages and policy updates are open. Only 1.33 needs them.
 - [x] **1.30 Install guide:** snippet, Content Security Policy, masking classes, and the warning against sending personal data in events. (§4)
   - Check: following only the guide gets a fresh test page recording locally.
-- [ ] **1.31 Dashboard and ingest addresses** set up as decided in 1.29, with every dashboard address behind Access. (§9)
+- [x] **1.31 Dashboard and ingest addresses** set up as decided in 1.29, with every dashboard address behind Access. (§9)
   - Check: a signed-out request to each address, including `workers.dev` and preview addresses, gets the login page or an error, never data.
+  - Checked on 2026-12-29: every page and API route of the dashboard, changes, a false token and the addresses of three versions led to the login page or a 404. Preview addresses are now off for both Workers.
 - [ ] **1.32 [owner] Deploy and measure** with generated traffic. Turn ingest request logs on only for the measurement. (§3, §11)
   - Check: p99 CPU is under 10 ms per route, compressed chunks are about 10 to 20 KB, and logs are off again with no new entries. Record the results in SPEC.md.
+  - Deployed and measured on 2026-12-29; the results are in §3. Logs are off again, and the generated visits are deleted. Their site, `retrace-measure`, is archived.
+  - Not ticked: p99 CPU is over 10 ms for event batches and most dashboard routes, although Cloudflare ended no request. Chunks were 2 to 3 KB, not 10 to 20.
 - [ ] **1.33 [owner] Connect one real site for a week.** (§12)
   - Check: after 7 days, data arrived daily, no cap or free limit was reached, and a review of several replays shows no personal data.
 
