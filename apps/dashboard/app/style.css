@@ -36,6 +36,8 @@ button:hover { background: var(--surface); }
 button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
 button:disabled { opacity: 0.6; cursor: default; }
 input, select, textarea { max-width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--field); border-radius: 0.35rem; background: #fff; }
+/* WebKit lets the text of a long option stick out of a narrow list, which widens the page. */
+select { contain: paint; }
 input[type="color"] { width: 4rem; height: 2.4rem; padding: 0.2rem; }
 
 /* minmax lets a long option shrink instead of widening the page. */

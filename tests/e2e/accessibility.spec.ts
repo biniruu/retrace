@@ -87,7 +87,10 @@ async function tabTo(page: Page, target: Locator) {
       expect(await target.evaluate((node) => getComputedStyle(node).outlineStyle), "the focus can be seen").not.toBe("none");
       return;
     }
-    await page.keyboard.press("Tab");
+    // Only Chromium goes from the end of the page to its start: others go on to their own buttons.
+    const isBefore = await target.evaluate((node) =>
+      Boolean(document.activeElement!.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING));
+    await page.keyboard.press(isBefore ? "Shift+Tab" : "Tab");
   }
   throw new Error(`The keyboard does not reach ${target}`);
 }
@@ -111,7 +114,8 @@ test.describe("with the keyboard alone", () => {
 
     const page = await admin.newPage();
     await page.goto("/?site=sample");
-    await type(page, select(page, "Dates"), "Last 7");
+    // From 30 days to 7. Typing "Last" would choose another one at each letter.
+    await press(page, select(page, "Dates"), "ArrowUp");
     await expect(page).toHaveURL(/range=7d/);
     await press(page, page.getByRole("link", { name: "Recordings" }));
     await press(page, page.getByText("Filters", { exact: true }));
