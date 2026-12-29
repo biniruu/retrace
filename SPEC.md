@@ -440,7 +440,7 @@ Routes under `/api`: `sites`, `sessions`, `sessions/:id` (with its neighbors in 
 ## 9. Security
 
 - Cloudflare Access covers the whole dashboard host. The API also verifies the Access token's signature, audience and expiry, so a routing mistake does not expose data.
-- Alternative addresses for the dashboard Worker, such as `workers.dev` and preview URLs, are disabled or covered by Access.
+- Alternative addresses for the dashboard Worker, such as `workers.dev` and preview URLs, are disabled or covered by Access. Preview URLs are off for the ingest Worker too, so that an old version cannot be used after a fix.
 - Changes require a same-origin request, which the API reads from the `Sec-Fetch-Site` header.
 - Everything collected is untrusted. Replays and heatmap backgrounds render in iframes without script permission, and the dashboard has a strict Content Security Policy: only its own scripts run, with a hash for each one written into a page. Styles, images and fonts may come from any HTTPS address, because the frame of a replay inherits the policy.
 - SQL always uses bound parameters.

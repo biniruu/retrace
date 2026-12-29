@@ -81,6 +81,7 @@ Sign in once with `npx cf auth login` from `apps/ingest`. Then, from the project
 
 ```bash
 set -a; . ./.env.deploy; set +a
+(cd apps/ingest && npx cf d1 migrations apply "$RETRACE_D1_ID" --dir ../../migrations)
 (cd apps/ingest && npx cf deploy)
 (cd apps/dashboard && npx cf deploy)
 ```
@@ -97,7 +98,9 @@ set -a; . ./.env.deploy; set +a
 | `RETRACE_ACCESS_ISSUER` | `https://<team>.cloudflareaccess.com` |
 | `RETRACE_ACCESS_AUDIENCE` | Audience tag of the Access application |
 
-They are read at build time. Without the Access settings, the dashboard API refuses every request.
+The migrations go first, because the new code needs them. For 7 days, the database can be put back to an earlier moment with `npx cf d1 time-travel restore`.
+
+The variables are read at build time. Without the Access settings, the dashboard API refuses every request.
 
 ## Deploy the demo
 

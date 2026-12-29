@@ -6,6 +6,8 @@ export default defineConfig({
     name: isDemo ? "retrace-demo" : "retrace-dashboard",
     entrypoint: "./worker.ts",
     compatibilityDate: "2026-12-28",
+    // Old versions keep no address of their own.
+    previewUrls: false,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
