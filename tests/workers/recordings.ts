@@ -86,7 +86,7 @@ test("each filter finds the sessions it should, alone and together", async () =>
 });
 
 test("the dates are those of the site's own time zone", async () => {
-  const at = Date.now() - 5 * DAY_MS;
+  const at = Date.parse(`${new Date(Date.now() - 5 * DAY_MS).toISOString().slice(0, 10)}T20:00:00Z`);
   const day = new Date(at + DAY_MS).toISOString().slice(0, 10);
   // Further east it was already the next day.
   const id = addSession(at, { local_day: day }, ["/"], "east");
