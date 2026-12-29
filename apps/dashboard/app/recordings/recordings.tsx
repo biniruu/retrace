@@ -1,6 +1,6 @@
 "use client";
 
-import type { SessionRow } from "../../lib/sessions";
+import type { SessionRow } from "../../lib/session-types";
 import { formatCountry, formatDuration, formatTime } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
 import { useApi } from "../ui/use-api";

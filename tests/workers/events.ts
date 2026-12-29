@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { QUICK_BACK_MS, quickBacks } from "../../packages/shared/src/index.ts";
-import { eventsOf, execute, makeBatch, newId, OTHER_SITE, postBatch, postDeclaring, query } from "../harness.ts";
+import { eventsOf, execute, makeBatch, newId, OTHER_SITE, postBatch, postDeclaring, query, VISIT_TABLES } from "../harness.ts";
 
 /** Every stored visit and page view, to show that a refused request adds none. */
 const storedVisits = () => [
@@ -124,7 +124,6 @@ test("unknown fields are dropped, and a wrong clock is corrected", async () => {
   for (const row of rows) assert.ok(Math.abs(Date.now() - Number(row.started_at)) < 60_000);
 });
 
-const VISIT_TABLES = ["sessions", "pageviews", "clicks", "move_grids", "events"];
 const USER_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
 
 test("every event type is stored in its own table", async () => {

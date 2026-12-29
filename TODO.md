@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 2.9
+**Next task: S10** (the owner's), then 3.1
 
 ## How to use this list
 
@@ -169,17 +169,17 @@ Can be done at any point.
   - Check: each filter alone, and two combined, return the expected seeded sessions.
 - [x] **2.8 Hide replays at 30 days**, even if the file still exists. (§5)
   - Check: a session aged 30 days is missing from the list, and its chunk route returns 404.
-- [ ] **2.9 Player loading:** merge chunks from several pages, start after the first page view loads, show a gap marker for a missing chunk. (§8)
+- [x] **2.9 Player loading:** merge chunks from several pages, start after the first page view loads, show a gap marker for a missing chunk. (§8)
   - Check: a three-page visit plays in order; with one chunk deleted, it shows the gap and continues.
-- [ ] **2.10 Player controls:** play, pause, seek, 1x to 8x, skip inactivity on by default. (§8)
+- [x] **2.10 Player controls:** play, pause, seek, 1x to 8x, skip inactivity on by default. (§8)
   - Check: a browser test uses each control by mouse and keyboard and reads the player's time.
-- [ ] **2.11 Markers and side panel** for pages, events and signals; selecting one jumps to it. (§8)
+- [x] **2.11 Markers and side panel** for pages, events and signals; selecting one jumps to it. (§8)
   - Check: marker times match the scripted visit within 0.5 seconds.
-- [ ] **2.12 Previous, next and delete.** Also delete everything for one visitor ID. (§5, §8)
+- [x] **2.12 Previous, next and delete.** Also delete everything for one visitor ID. (§5, §8)
   - Check: moving between sessions respects the filter; deleting leaves no matching row or file.
-- [ ] **2.13 Replay speed.** (§11)
+- [x] **2.13 Replay speed.** (§11)
   - Check: on a throttled broadband connection, a 5-minute session starts in under 3 seconds.
-- [ ] **2.14 Milestone check.**
+- [x] **2.14 Milestone check.**
   - Check: the end-to-end test records a multi-page visit with each signal and plays it to the end with every marker correct.
 
 ---

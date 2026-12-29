@@ -46,7 +46,7 @@ input[type="color"] { width: 4rem; height: 2.4rem; padding: 0.2rem; }
 .field { gap: 0.25rem; }
 .field > span { font-weight: 600; }
 .field small, .hint { color: var(--soft); font-size: 0.9rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .warning { padding: 0.75rem 1rem; border-left: 4px solid #b27a00; background: var(--warning); }
 [role="alert"] { color: var(--error); font-weight: 600; }
 
@@ -55,10 +55,37 @@ pre { margin: 0 0 0.75rem; padding: 0.75rem 1rem; overflow-x: auto; border: 1px 
 .usage dd { display: flex; align-items: center; gap: 0.75rem; margin: 0; }
 .usage meter { width: 16rem; max-width: 50%; height: 1rem; }
 
+.replay { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.5rem; margin-top: 1rem; }
 /* The player is scaled from its top left corner, and is laid out at full size. */
-.stage { margin-top: 1rem; overflow: hidden; }
+.stage { overflow: hidden; }
 .stage .replayer-wrapper { transform-origin: 0 0; }
 .stage iframe { border: 0; outline: 1px solid var(--line); }
+.timeline { margin-top: 0.75rem; }
+/* The middle of the thumb never reaches the ends of its track. */
+.track { position: relative; height: 1.1rem; margin: 0 0.5rem; }
+.track .gap { position: absolute; top: 60%; bottom: 0; min-width: 3px; background: repeating-linear-gradient(45deg, var(--error) 0 3px, #fff 3px 6px); }
+.track .mark { position: absolute; top: 0; width: 0.6rem; height: 1.1rem; padding: 0; border: 1px solid #fff; border-radius: 0.2rem; transform: translateX(-50%); }
+.timeline input { display: block; width: 100%; margin: 0; padding: 0; accent-color: var(--accent); }
+.mark.page { background: #55606a; }
+.mark.event { background: #1b5fa8; }
+.mark.rage { background: #a3201a; }
+.mark.dead { background: #b27a00; }
+.mark.quick { background: #7b3fa0; }
+.playbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.playbar label { display: flex; align-items: center; gap: 0.4rem; }
+.playbar output { font-variant-numeric: tabular-nums; }
+.panel h2 { margin: 0 0 0.5rem; }
+.panel ol { max-height: 70vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: 0.35rem; }
+.panel li button { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 0.5rem; width: 100%; padding: 0.5rem 0.75rem; border: 0; border-left: 4px solid transparent; border-radius: 0; text-align: left; }
+.panel li button[aria-current] { border-color: var(--accent); background: var(--surface); }
+.panel li button > :first-child { grid-row: span 2; font-variant-numeric: tabular-nums; }
+.panel li button > :last-child { overflow-wrap: anywhere; }
+.panel :focus-visible { outline-offset: -3px; }
+.panel .kind { font-size: 0.85rem; font-weight: 600; color: var(--soft); }
+.panel .kind.rage { color: #a3201a; }
+.panel .kind.dead { color: #7d5600; }
+.panel .kind.quick { color: #7b3fa0; }
+@media (max-width: 60rem) { .replay { grid-template-columns: minmax(0, 1fr); } }
 
 .filters { margin-bottom: 1rem; }
 .filters summary { width: fit-content; cursor: pointer; font-weight: 600; }

@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import type { SessionRow } from "../../lib/sessions";
+import type { SessionRow } from "../../lib/session-types";
 import { formatCountry } from "../ui/format";
 import type { View } from "../ui/frame";
 

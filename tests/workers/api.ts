@@ -34,7 +34,8 @@ test("the dashboard returns each chunk of a session byte for byte", async () => 
   await postChunk(`${id}/${pageview}/10?enc=json`, "[1]");
 
   const list = await getApi(`/api/sessions/${id}`);
-  assert.deepEqual(await list.json(), { chunks: [{ pageviewId: pageview, seq: 0 }, { pageviewId: pageview, seq: 10 }] });
+  const { chunks } = (await list.json()) as { chunks: unknown };
+  assert.deepEqual(chunks, [{ pageviewId: pageview, seq: 0 }, { pageviewId: pageview, seq: 10 }]);
 
   const gz = await getApi(`/api/sessions/${id}/chunks/${pageview}/0`);
   assert.equal(gz.headers.get("content-type"), "application/gzip");

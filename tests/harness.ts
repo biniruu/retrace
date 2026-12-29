@@ -138,6 +138,9 @@ export const postDeclaring = (path: string, size: number, headers: Record<string
     req.write(Buffer.alloc(1024));
   });
 
+/** Every table that holds something of a visit. */
+export const VISIT_TABLES = ["sessions", "pageviews", "clicks", "move_grids", "events"];
+
 export const newId = () => randomBytes(16).toString("hex");
 
 const NO_SOURCE = { referrerHost: null, utmSource: null, utmMedium: null, utmCampaign: null };

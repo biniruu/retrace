@@ -373,9 +373,9 @@ Every page has a site switcher and a date range (today, 7 days, 30 days, 90 days
 - Play, pause, seek, 1x to 8x speed, and skip inactivity (on by default).
 - Timeline markers for page changes, rage clicks, dead clicks and quick backs.
 - Side panel listing pages and events; selecting one jumps to it.
-- Previous and next session within the current filter, and a delete button.
+- Previous and next session within the current filter, and buttons that delete the session or everything of its visitor ID.
 
-The browser downloads and decompresses the chunks, merges them by time, and passes them to rrweb's player. Playback starts once the first page view has loaded. A missing chunk shows a "gap in recording" marker instead of failing.
+The browser downloads and decompresses the chunks, merges them by time, and passes them to rrweb's player. Playback starts once the first page view has loaded. The rest is added while it plays. A missing chunk shows a "gap in recording" marker instead of failing.
 
 Images and fonts load from the live site, so an old replay can look different if those files changed.
 
@@ -414,7 +414,7 @@ The overview has a daily chart, comparison with the previous period, and tables 
 
 ### Read API
 
-Routes under `/api`: `sites`, `sessions`, `sessions/:id`, `sessions/:id/chunks/:pageviewId/:seq`, `heatmap`, `stats`, `events`, `click-events`, `funnels` and `usage`. Each checks the admin's identity, validates input, and requires a site and date range where relevant. Replay chunks are streamed from R2 as stored.
+Routes under `/api`: `sites`, `sessions`, `sessions/:id` (with its neighbors in a filtered list), `sessions/:id/chunks/:pageviewId/:seq`, `visitors/:id` (delete only), `heatmap`, `stats`, `events`, `click-events`, `funnels` and `usage`. Each checks the admin's identity, validates input, and requires a site and date range where relevant. Replay chunks are streamed from R2 as stored.
 
 ## 9. Security
 
