@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then what is left of 1 and 5, which needs the owner too
+**Next task: 0.1**, before anything is deployed, then 1.29 and the rest of 1 and 5, which need the owner
 
 ## How to use this list
 
@@ -41,8 +41,9 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
   - Check: both routes return 401 without a token. Clicking a session in the list starts playback.
 - [x] **S9. Prove the whole path.** Add a browser test: Playwright visits the sample page, clicks, types a known string, then opens the dashboard and plays the visit. Set `navigator.webdriver` to false in the test browser, because task 1.10 makes the tracker ignore automation.
   - Check: the test finds the page heading and masked input inside the replay, and finds the typed string in no D1 row or decompressed chunk.
-- [ ] **S10. [owner] Try it yourself.** Run `pnpm dev`, visit `localhost:3004`, then open `localhost:3000`.
+- [x] **S10. [owner] Try it yourself.** Run `pnpm dev`, visit `localhost:3004`, then open `localhost:3000`.
   - Check: you can watch your own visit, and what you typed appears as asterisks.
+  - Confirmed by the owner on 2026-12-29. A field shows its asterisks only once the visitor has left it, because of the `sampling` setting in §4.
 
 ---
 
