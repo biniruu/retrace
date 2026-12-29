@@ -16,7 +16,7 @@ Retrace is a small, self-run alternative to Hotjar. It records visits to a handf
 | Features | Session replay, heatmaps, analytics and funnels |
 | Build order | Replay, then heatmaps, then analytics |
 | Recorder | rrweb |
-| Consent | Set per site; new sites start in "record by default" |
+| Consent | Set per site; new sites start in `split` (changed on 2026-12-29, was `record`) |
 | Consent prompt | Banner built into the tracking script |
 | Masking | All form inputs masked; page text visible |
 | Returning visitors | Recognized with a random ID, only after consent |
@@ -35,7 +35,7 @@ These were not discussed. Change any that look wrong.
 
 - Ingestion is a separate Worker from the dashboard (section 3).
 - Browsers that send Global Privacy Control are treated as having declined, in every mode.
-- In "record by default" mode, the visitor ID still waits for an explicit accept.
+- In `record` mode, the visitor ID still waits for an explicit accept.
 - Opting out also deletes what was recorded in the current session.
 - Funnels are measured within a single session.
 - Click-based funnel steps collect data only from the moment they are defined.
@@ -280,8 +280,8 @@ Core script: 10 KB gzipped at most, enforced in CI; it is 5.3 KB. The recorder l
 
 | Mode | Before a choice | After accept | After decline |
 |---|---|---|---|
-| `record` (default) | Everything except the visitor ID. Banner is a notice with an opt-out. | Adds the visitor ID | Nothing; current session deleted |
-| `split` | Anonymous page counts | Everything | Anonymous page counts |
+| `record` | Everything except the visitor ID. Banner is a notice with an opt-out. | Adds the visitor ID | Nothing; current session deleted |
+| `split` (default) | Anonymous page counts | Everything | Anonymous page counts |
 | `consent` | Nothing | Everything | Nothing |
 
 - Anonymous page counts store nothing on the device and carry no session or visitor ID.
@@ -502,15 +502,38 @@ Work starts with a thin local slice through milestones 1 and 2: record one visit
 - Demo data and deployment, accessibility pass, README with architecture notes.
 - Done when the demo is public and has been confirmed to hold no real data.
 
-## 13. Still to settle
+## 13. Launch decisions
 
-None of these block milestone 0.
+### Settled by the owner on 2026-12-29
 
-1. **Visitor locations.** Any site with EU or UK visitors should move off the `record` mode before launch.
-2. **Hostnames** for ingest, dashboard and demo, and whether a domain is already on Cloudflare.
-3. **The sites:** their domains, time zones, and any pages with forms or personal data to block.
-4. **Banner wording,** languages, and privacy policy updates for each site.
-5. **The name.** "Retrace" has not been checked for conflicts.
+| Topic | Decision |
+|---|---|
+| Visitor locations | Every site is treated as having EU or UK visitors, so none uses `record` |
+| Consent mode | `split` on every site: anonymous page counts until the visitor accepts |
+| Addresses | The free `workers.dev` addresses for ingest, dashboard and demo. No domain is on Cloudflare yet; one can be added later |
+| Banner | The built-in English text for `split`, with Accept, Decline and a link to the site's privacy policy. It can be changed per site |
+| Pages with personal data | The script stays on, and the personal parts are marked with `rr-mask` or `rr-block` |
+| Site details | This repository is public, so real domains, time zones and page lists stay out of it. They go in the dashboard and in `CLAUDE.local.md`, which Git ignores |
+
+### Privacy policy
+
+Before a site is connected, its privacy policy must be linked from the banner and say:
+
+- that page views are counted anonymously before a choice, with nothing stored on the device
+- that after accepting, clicks, movement, scrolling and the pages as shown are recorded, but not what is typed
+- that country, browser, system and device type are stored, and the IP address is not
+- that after accepting, a random ID on the device recognizes returning visits for up to 12 months
+- that recordings are deleted after 30 days and statistics after 12 months
+- that anything deleted from the database, also on request, can still be restored for 7 days
+- that Cloudflare stores the data for the site's owner
+- how to change the choice later, which needs a link or button that calls `retrace.consent.open()`
+
+This is a list of facts to cover, not legal advice.
+
+### Still open
+
+1. **The sites:** which one to connect first, its time zone, and its pages with forms or personal data.
+2. **The name.** "Retrace" has not been checked for conflicts.
 
 ## Sources
 

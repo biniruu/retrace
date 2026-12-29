@@ -86,6 +86,8 @@ test("a site added in the browser accepts a visit that uses its snippet", async 
     // The warning is beside the mode, and stands out for the one that needs it.
     const warning = page.getByText("Recording by default generally conflicts with EU and UK rules");
     await expect(warning).toBeVisible();
+    // A new site does not record before the visitor agrees, unless it is told to.
+    await expect(page.getByLabel("Consent mode")).toHaveValue("split");
     await page.getByLabel("Consent mode").selectOption("record");
     await expect(warning).toHaveClass("warning");
     await page.getByLabel("Text to mask").fill("p[");
