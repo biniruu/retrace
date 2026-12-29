@@ -25,6 +25,9 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** A device type, for people. */
+export const formatDevice = (name: string | null) => (name ? name[0].toUpperCase() + name.slice(1) : "Unknown");
+
 const countries = new Intl.DisplayNames(undefined, { type: "region" });
 /** The name of a country, from its two letters. */
 export function formatCountry(code: string | null): string {

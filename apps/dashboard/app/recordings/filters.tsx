@@ -4,7 +4,7 @@ import { formatCountry } from "../ui/format";
 import type { View } from "../ui/frame";
 
 /** The parameters of the recordings list. `lib/filters.ts` reads the same names. */
-export const FILTERS = ["path", "device", "country", "referrer", "min", "max", "returning", "rage", "dead", "quick"] as const;
+export const FILTERS = ["path", "device", "country", "referrer", "min", "max", "returning", "rage", "dead", "quick", "funnel", "stopped"] as const;
 
 export const filtersIn = (query: URLSearchParams) =>
   Object.fromEntries(FILTERS.flatMap((name) => (query.get(name) ? [[name, query.get(name)!]] : [])));
@@ -14,13 +14,15 @@ const unique = <T,>(values: (T | null)[]) => [...new Set(values.filter((value) =
 /** `shown` are the sessions in the list now, which give the suggestions. */
 export function Filters({ query, setQuery, shown }: Pick<View, "query" | "setQuery"> & { shown: SessionRow[] }) {
   const active = filtersIn(query);
-  const count = Object.keys(active).length;
+  // The step belongs to the funnel.
+  const count = Object.keys(active).filter((name) => name !== "stopped").length;
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim() || null;
-    setQuery({ before: null, ...Object.fromEntries(FILTERS.map((name) => [name, name === "country" ? (text(name)?.toUpperCase() ?? null) : text(name)])) });
+    const chosen = Object.fromEntries(FILTERS.map((name) => [name, name === "country" ? (text(name)?.toUpperCase() ?? null) : text(name)]));
+    setQuery({ before: null, ...chosen, ...(!chosen.funnel && { stopped: null }) });
   }
   const clear = () => setQuery({ before: null, ...Object.fromEntries(FILTERS.map((name) => [name, null])) });
 
@@ -55,6 +57,13 @@ export function Filters({ query, setQuery, shown }: Pick<View, "query" | "setQue
             <label key={name}><input type="checkbox" name={name} value="1" defaultChecked={active[name] === "1"} />{label}</label>
           ))}
         </fieldset>
+        {active.funnel && (
+          <fieldset>
+            <legend>Funnel</legend>
+            <label><input type="checkbox" name="funnel" value={active.funnel} defaultChecked />Stopped after step {active.stopped}</label>
+            <input type="hidden" name="stopped" value={active.stopped} />
+          </fieldset>
+        )}
         <p className="actions">
           <button type="submit" className="primary">Apply</button>
           {count > 0 && <button type="button" onClick={clear}>Clear all</button>}

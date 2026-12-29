@@ -2,7 +2,7 @@
 
 import { addDays, countDays } from "@retrace/shared";
 import type { Stats, Table, TableRow, Totals } from "../../lib/stats-types";
-import { formatCountry, formatDay, formatDuration, formatShare } from "../ui/format";
+import { formatCountry, formatDay, formatDevice, formatDuration, formatShare } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
 import { useApi } from "../ui/use-api";
 import { DailyChart } from "./chart";
@@ -23,7 +23,6 @@ const TILES: Tile[] = [
   { label: "Bounce rate", note: "Recorded visits only", of: (totals) => share(totals.bounces, totals.sessions), format: formatShare, isLowerBetter: true },
 ];
 
-const formatDevice = (name: string | null) => (name ? name[0].toUpperCase() + name.slice(1) : "Unknown");
 const TABLES: { name: Table; title: string; first: string; of?: string; format(name: string | null): string }[] = [
   { name: "pages", title: "Top pages", first: "Page", of: "Page views", format: (name) => name ?? "" },
   { name: "entries", title: "Entry pages", first: "Page", format: (name) => name ?? "" },
