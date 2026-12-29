@@ -16,7 +16,11 @@ export default defineConfig({
         browserName: "chromium",
         // The ingest Worker refuses bots, and "HeadlessChrome" is one. Playwright's
         // own setting for this does not reach what a page sends while it closes.
-        launchOptions: { args: [`--user-agent=${devices["Desktop Chrome"].userAgent}`] },
+        launchOptions: {
+          args: [`--user-agent=${devices["Desktop Chrome"].userAgent}`],
+          // Another browser with the same engine, such as an older Chrome, or Edge.
+          executablePath: process.env.E2E_CHROMIUM || undefined,
+        },
       },
     },
     { name: "firefox", use: { browserName: "firefox" } },

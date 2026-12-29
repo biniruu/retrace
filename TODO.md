@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 5.6
+**Next task: S10** (the owner's), then what is left of 1 and 5, which needs the owner too
 
 ## How to use this list
 
@@ -246,13 +246,19 @@ Can be done at any point.
   - Check: it is on every demo page and on no page of the real dashboard.
 - [x] **5.5 Accessibility pass.** (§11)
   - Check: axe reports no WCAG AA violations on any page, and every main task can be done by keyboard alone.
-- [ ] **5.6 Browser pass** in current and previous Chrome, Edge, Firefox and Safari. (§11)
+- [x] **5.6 Browser pass** in current and previous Chrome, Edge, Firefox and Safari. (§11)
   - Check: record each version tested and its result here. List any that could not be tested.
+  - All browser tests passed on 2026-12-29, on Linux, in Chrome 159.0.8154.112 and 158.0.8127.107, and in Edge 159.0.4402.72 and 158.0.4370.61.
+  - They also pass on GitHub in the engines that come with Playwright 1.63.0: Chromium 153, Firefox 155.0 and WebKit 26.6. The layout shift, long task and slow network tests need Chromium.
+  - Not tested: Safari itself, current or previous, which needs a Mac or an iPhone. WebKit is its engine, but not the same program. Nor the previous Firefox, or any browser on a real phone.
 - [ ] **5.7 [owner] Check the name "Retrace"** for conflicts before it is public. (§13)
   - Check: the decision is recorded in SPEC.md.
 - [ ] **5.8 [owner] Deploy the demo** as its own Worker, database and bucket, with request logs off. (§3, §10)
   - Check: its deployed bindings list only demo resources, and logs are off.
 - [ ] **5.9 README** with architecture notes, screenshots and a demo link.
   - Check: following it from a fresh copy gets `pnpm dev` and all tests working.
+  - Done on 2026-12-29 from a fresh copy, on Linux: `pnpm install`, typecheck, `pnpm dev` and all four test commands worked, the browser tests in Chromium only.
+  - Not ticked, because the link needs the demo to be deployed first (5.8).
 - [ ] **5.10 Milestone check.**
   - Check: every site, session and file in the demo comes from the seed run, and no real site key, domain or visitor ID appears in it.
+  - `pnpm test:demo` and `tests/unit/demo.test.ts` check this for the demo on this computer. Not ticked, because it has to be checked on the deployed one (5.8).
