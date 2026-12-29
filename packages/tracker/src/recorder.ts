@@ -64,7 +64,7 @@ export function startRecorder(address: string, sessionStartedAt: number, config:
     seq++;
     const body = isLast ? chunk : await new Response(chunk.stream().pipeThrough(new CompressionStream("gzip"))).blob();
     // Not `sendBeacon`: a page that is only hidden, and not closed, can try again.
-    const outcome = await post(url, body, isStopped, isLast);
+    const outcome = await post(url, body, signal, isLast);
     // The session is unknown, or a cap is reached.
     if (outcome === "refused") stop();
     // What follows a lost chunk makes no sense without a new start.

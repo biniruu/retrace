@@ -81,7 +81,7 @@ export function startVisit(
   }
 
   async function send(batch: EventBatch, isLast: boolean) {
-    const outcome = await post(`${host}/v1/events`, JSON.stringify(batch), isStopped, isLast);
+    const outcome = await post(`${host}/v1/events`, JSON.stringify(batch), signal, isLast);
     if (outcome === "refused") stop();
     // The server accepts chunks only for a session that it knows.
     if (outcome === "accepted" && !recorderAsked && !isStopped()) {

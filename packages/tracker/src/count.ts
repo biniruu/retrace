@@ -12,5 +12,5 @@ export function countPage({ host, site, config }: Place, pageviewId: string) {
       ...sourceOf(location.href, document.referrer),
     }],
   };
-  return post(`${host}/v1/events`, JSON.stringify(batch), () => false, true);
+  return post(`${host}/v1/events`, JSON.stringify(batch), undefined, true);
 }
