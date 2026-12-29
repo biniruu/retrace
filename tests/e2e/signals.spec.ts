@@ -48,7 +48,8 @@ test("a click is dead only if nothing answers it in time", async ({ visitor }) =
     on("focuses", () => document.querySelector("input")!.focus());
     for (const id of ["mail", "file"]) document.getElementById(id)!.addEventListener("click", (event) => event.preventDefault());
   }, null);
-  const sessionId = await visit(page);
+  // Starting to record changes the page for a moment, which would look like an answer to the first click.
+  const sessionId = await recordedVisit(page);
   const ids = ["none", "pointer", "empty", "late", "soon", "scrolls", "focuses", "label", "plain", "mail", "file"];
   for (const id of ids) {
     await page.evaluate(() => scrollTo(0, 0));
