@@ -4,6 +4,7 @@ import {
 } from "@retrace/shared";
 import { Refusal } from "./refusal";
 import { db } from "./storage";
+import { now } from "./now";
 
 export type Site = SiteSettings & {
   id: string;
@@ -54,6 +55,6 @@ export async function changeSite(id: string, body: Record<string, unknown>) {
   const { meta } = await db().prepare(
     `UPDATE sites SET (${SETTINGS_COLUMNS}) = (${values.map(() => "?").join(", ")}),
        archived_at = CASE WHEN ? THEN COALESCE(archived_at, ?) END WHERE id = ?`,
-  ).bind(...values, Number(body.isArchived), Date.now(), id).run();
+  ).bind(...values, Number(body.isArchived), now(), id).run();
   if (meta.changes === 0) throw new Refusal(404, "There is no such site");
 }

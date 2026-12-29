@@ -8,6 +8,7 @@ import { formatDay, formatDevice, formatDuration, formatShare } from "../ui/form
 import { Frame, type View } from "../ui/frame";
 import { send, useApi } from "../ui/use-api";
 import { FunnelForm } from "./form";
+import { now } from "../../lib/now";
 
 export const FunnelsPage = () => <Frame title="Funnels">{(view) => <Funnels key={view.site.id} {...view} />}</Frame>;
 
@@ -74,7 +75,7 @@ function Results({ id, site, from, to, link }: View & { id: string }) {
   const all = counts.all[0]?.steps ?? steps.map(() => ({ sessions: 0, medianMs: null }));
   const first = all[0].sessions;
   // A replay is kept for 30 days, so older visits can be counted but not watched.
-  const hasOlder = from < addDays(dayIn(site.timezone, Date.now()), -30);
+  const hasOlder = from < addDays(dayIn(site.timezone, now()), -30);
   const clickNames = [...new Set(steps.flatMap((step) => (step.type === "event" && step.source === "click" ? [step.name] : [])))];
 
   return (

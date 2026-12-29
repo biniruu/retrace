@@ -448,9 +448,9 @@ Routes under `/api`: `sites`, `sessions`, `sessions/:id` (with its neighbors in 
 ## 10. Public demo
 
 - The dashboard code deployed as a separate Worker with its own D1 database and R2 bucket. It has no binding to real data.
-- `DEMO=true` turns off sign-in and rejects every change on the server, not just in the UI.
-- Playwright creates the recordings by running scripted visits against `apps/sample-site` with the real tracker. A seed script adds the longer statistical history.
-- "Now" is fixed at the seed date so the demo never looks empty. The demo bucket has no expiry rule.
+- `DEMO=true` turns off sign-in and rejects every change on the server, not just in the UI. One build setting, `RETRACE_DEMO`, sets it together with the Worker's name, database and bucket, so no build can be open to everyone and hold real data.
+- Playwright creates the recordings by running scripted visits against `apps/sample-site` with the real tracker. They are kept in `demo/recordings`. A seed script adds a history of 90 days, made from the same visits, and is the only thing that writes to the demo.
+- "Now" is fixed at the seed date, `DEMO_NOW` in `config/resources.ts`, so the demo never looks empty. The demo bucket has no expiry rule.
 - A banner says that all data is generated.
 
 ## 11. Quality targets

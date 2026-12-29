@@ -9,6 +9,8 @@ import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 export const root = fileURLToPath(new URL("..", import.meta.url));
 export const STATE = `${root}.local/state`;
+/** The demo's own storage. */
+export const DEMO_STATE = `${root}.local/demo`;
 
 export const DASHBOARD = "http://localhost:3001";
 export const INGEST = "http://localhost:3002";
@@ -29,6 +31,9 @@ export const localEnv = () => ({
   RETRACE_ACCESS_ISSUER: ISSUER,
   RETRACE_ACCESS_AUDIENCE: AUDIENCE,
 });
+
+/** The same for the demo, which has no sign-in: SPEC.md section 10. */
+export const demoEnv = () => ({ ...process.env, RETRACE_DEMO: "true", RETRACE_DEMO_D1_ID: "" });
 
 /** Run a `cf d1` command on the local database. Only while no Worker has it open. */
 function localD1(env: NodeJS.ProcessEnv, ...args: string[]) {

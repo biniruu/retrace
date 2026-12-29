@@ -1,8 +1,27 @@
 import { readdirSync } from "node:fs";
+import { type Recording, type Row, saveRecording } from "../../demo/recordings.ts";
 import { Person, VIEWPORTS, VISITS } from "../../demo/visits.ts";
 import { root, SAMPLE } from "../../scripts/local.ts";
 import { query } from "../harness.ts";
-import { expect, sendNow, test } from "./visit.ts";
+import { chunksOf, expect, sendNow, test } from "./visit.ts";
+
+/** Set by `pnpm demo:record`. The visits then take as long as those of a person, and are kept for the demo. */
+const isRecording = process.env.RECORD_DEMO === "true";
+
+function recordingOf(sessionId: string): Recording {
+  const rows = (table: string, by = "session_id") => query<Row>(`SELECT * FROM ${table} WHERE ${by} = ? ORDER BY rowid`, sessionId);
+  const pageviews = rows("pageviews");
+  const chunks = chunksOf(sessionId);
+  const replays = pageviews.map(({ id }) => {
+    const parts = chunks.filter(({ key }) => key.includes(String(id))).map(({ text }) => JSON.parse(text));
+    return [id, parts.flat()];
+  });
+  return {
+    session: rows("sessions", "id")[0], pageviews, clicks: rows("clicks"), events: rows("events"),
+    move_grids: query<Row>("SELECT m.* FROM move_grids m JOIN pageviews p ON p.id = m.pageview_id WHERE p.session_id = ?", sessionId),
+    replays: Object.fromEntries(replays),
+  };
+}
 
 test("the scripted visits reach every page, and make every signal", () => {
   const files = readdirSync(`${root}apps/sample-site`, { recursive: true, encoding: "utf8" });
@@ -13,6 +32,7 @@ test("the scripted visits reach every page, and make every signal", () => {
 
 for (const { name, device, start, referrer, steps, paths, signals = [], events = [] } of VISITS) {
   test(`the sample site: ${name}`, async ({ browser }) => {
+    if (isRecording) test.setTimeout(180_000);
     const context = await browser.newContext({ viewport: VIEWPORTS[device], hasTouch: device !== "desktop" });
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
     const page = await context.newPage();
@@ -28,9 +48,10 @@ for (const { name, device, start, referrer, steps, paths, signals = [], events =
         await sendNow(page);
         expect(query("SELECT path FROM pageviews WHERE session_id = ? ORDER BY started_at", sessionId).at(-1)).toEqual({ path });
         expect(query("SELECT id FROM clicks WHERE session_id = ?", sessionId).length).toBeGreaterThanOrEqual(clicks);
+        if (isRecording) expect(new Set(chunksOf(sessionId).map(({ key }) => key.split("/")[3])).size).toBe(query("SELECT id FROM pageviews WHERE session_id = ?", sessionId).length);
       }).toPass();
     };
-    const person = new Person(page, device, { pace: 0, origin: SAMPLE, beforeLeaving: stored });
+    const person = new Person(page, device, { pace: isRecording ? 1 : 0, origin: SAMPLE, beforeLeaving: stored });
     await page.goto(`${SAMPLE}${start}`, { referer: referrer });
     await steps(person);
     await stored(person.clicks);
@@ -41,5 +62,6 @@ for (const { name, device, start, referrer, steps, paths, signals = [], events =
     expect(["rage", "dead", "quick_back"].filter((signal) => Number(session[`${signal}_count`]) > 0)).toEqual(signals);
     expect(query("SELECT name FROM events WHERE session_id = ?", sessionId).map(({ name }) => name)).toEqual(events);
     await context.close();
+    if (isRecording) saveRecording(name, recordingOf(sessionId));
   });
 }

@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 5.2
+**Next task: S10** (the owner's), then 5.5
 
 ## How to use this list
 
@@ -13,7 +13,7 @@ Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers poi
 5. If the work shows the spec is wrong, stop and ask the owner. Change SPEC.md and this file together.
 6. Tasks marked **[owner]** need the owner's action or approval. Do not work around them.
 
-Test commands: `pnpm test` runs the Worker and dev-server tests, `pnpm test:unit` the unit tests, and `pnpm test:e2e` the browser tests (Playwright). All three must pass.
+Test commands: `pnpm test` runs the Worker and dev-server tests, `pnpm test:unit` the unit tests, `pnpm test:e2e` the browser tests (Playwright), and `pnpm test:demo` those of the public demo. All four must pass.
 
 ---
 
@@ -238,11 +238,11 @@ Can be done at any point.
 
 - [x] **5.1 Full sample site:** enough pages to show replays, heatmaps and funnels. (§3, §10)
   - Check: scripted visits reach every page and produce every signal.
-- [ ] **5.2 Demo mode:** `DEMO=true` turns off sign-in and refuses every change on the server. (§10)
+- [x] **5.2 Demo mode:** `DEMO=true` turns off sign-in and refuses every change on the server. (§10)
   - Check: a test calls every changing route directly and each is refused. Without the flag, sign-in is still required.
-- [ ] **5.3 Demo data:** Playwright recordings plus a seed script for the longer history, with "now" fixed at the seed date. (§10)
+- [x] **5.3 Demo data:** Playwright recordings plus a seed script for the longer history, with "now" fixed at the seed date. (§10)
   - Check: seeding twice gives the same figures, and the demo looks the same with the clock a year ahead.
-- [ ] **5.4 Demo banner** saying all data is generated. (§10)
+- [x] **5.4 Demo banner** saying all data is generated. (§10)
   - Check: it is on every demo page and on no page of the real dashboard.
 - [ ] **5.5 Accessibility pass.** (§11)
   - Check: axe reports no WCAG AA violations on any page, and every main task can be done by keyboard alone.

@@ -2,6 +2,7 @@ import { momentsAround, parseClickEventRule } from "@retrace/shared";
 import type { ClickEvent, EventCount } from "./event-types";
 import { type Range, Refusal } from "./refusal";
 import { db } from "./storage";
+import { now } from "./now";
 
 const MAX_NAMES = 200;
 /** As many as the ingest Worker sends to a site. */
@@ -43,7 +44,7 @@ export async function addClickEvent(siteId: string, body: Record<string, unknown
      SELECT ?1, id, ?3, ?4, ?5 FROM sites WHERE id = ?2
        AND NOT EXISTS (SELECT 1 FROM click_events WHERE site_id = ?2 AND name = ?3)
        AND (SELECT COUNT(*) FROM click_events WHERE site_id = ?2) < ${MAX_CLICK_EVENTS}`,
-  ).bind(id, siteId, rule.name, rule.selector, Date.now()).run();
+  ).bind(id, siteId, rule.name, rule.selector, now()).run();
   if (meta.changes === 0) throw new Refusal(409, `The name is already in use, or the site has ${MAX_CLICK_EVENTS} click events`, ["name"]);
   return id;
 }

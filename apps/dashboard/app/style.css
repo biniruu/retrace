@@ -152,3 +152,5 @@ nav.actions { margin-top: 1rem; }
 .funnel p { margin: 0.4rem 0 0; }
 .funnel .track { height: 1.25rem; margin: 0; border-radius: 0 0.25rem 0.25rem 0; background: #e7eff8; }
 .funnel .track span { display: block; height: 100%; border-radius: 0 0.25rem 0.25rem 0; background: #257de0; }
+
+.demo { margin: 0; padding: 0.5rem 1.5rem; border-bottom: 1px solid var(--line); background: var(--warning); text-align: center; }
