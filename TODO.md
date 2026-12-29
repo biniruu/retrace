@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: 1.29** (the owner's), then the rest of 1 and 5, which needs the owner too
+**Next task: 1.24**, then 1.31 and 1.32, which all need the owner's approval. 1.29 waits for the owner to choose a site
 
 ## How to use this list
 
@@ -140,7 +140,9 @@ Can be done at any point.
 ### Go live
 
 - [ ] **1.29 [owner] Settle the open questions:** sites, visitor locations, time zones, hostnames, consent modes, banner wording and privacy policy updates, which must allow for deleted rows staying restorable for 7 days. (§5, §13)
-  - Check: every answer is written in SPEC.md. No site with EU or UK visitors uses `record`.
+  - Check: every answer is written in SPEC.md, except site details, which stay private (§13). No site with EU or UK visitors uses `record`.
+  - Settled on 2026-12-29, in §13: visitor locations, consent mode, addresses, banner wording, and what each privacy policy must say.
+  - Not ticked: the owner has not chosen the sites yet, so their time zones, private pages and policy updates are open. Only 1.33 needs them.
 - [x] **1.30 Install guide:** snippet, Content Security Policy, masking classes, and the warning against sending personal data in events. (§4)
   - Check: following only the guide gets a fresh test page recording locally.
 - [ ] **1.31 Dashboard and ingest addresses** set up as decided in 1.29, with every dashboard address behind Access. (§9)
