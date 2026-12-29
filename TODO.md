@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 5.1
+**Next task: S10** (the owner's), then 5.2
 
 ## How to use this list
 
@@ -236,7 +236,7 @@ Can be done at any point.
 
 **Done when** the demo is public and has been confirmed to hold no real data.
 
-- [ ] **5.1 Full sample site:** enough pages to show replays, heatmaps and funnels. (§3, §10)
+- [x] **5.1 Full sample site:** enough pages to show replays, heatmaps and funnels. (§3, §10)
   - Check: scripted visits reach every page and produce every signal.
 - [ ] **5.2 Demo mode:** `DEMO=true` turns off sign-in and refuses every change on the server. (§10)
   - Check: a test calls every changing route directly and each is refused. Without the flag, sign-in is still required.

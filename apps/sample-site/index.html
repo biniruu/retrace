@@ -6,40 +6,15 @@
     <title>Fern &amp; Field</title>
     <link rel="icon" href="data:," />
     <script async src="http://localhost:3002/r.js" data-site="sample-site"></script>
-    <style>
-      :root { color-scheme: light; }
-      body {
-        margin: 0 auto;
-        max-width: 40rem;
-        padding: 3rem 1.25rem;
-        background: #fbfaf6;
-        color: #23301f;
-        font: 1.0625rem/1.6 system-ui, sans-serif;
-      }
-      h1, h2 { line-height: 1.2; }
-      a { color: #2c5e2e; }
-      button {
-        padding: 0.6rem 1rem;
-        border: 0;
-        border-radius: 0.4rem;
-        background: #2c5e2e;
-        color: #fff;
-        font: inherit;
-        cursor: pointer;
-      }
-      form { display: grid; gap: 0.75rem; justify-items: start; }
-      label { display: grid; gap: 0.25rem; width: 100%; }
-      input, textarea {
-        box-sizing: border-box;
-        width: 100%;
-        padding: 0.5rem;
-        border: 1px solid #7d8a78;
-        border-radius: 0.4rem;
-        font: inherit;
-      }
-    </style>
+    <link rel="stylesheet" href="/site.css" />
   </head>
   <body>
+    <header class="site-top">
+      <strong>Fern &amp; Field</strong>
+      <nav aria-label="Site">
+        <a href="/">Home</a> · <a href="/guides">Guides</a> · <a href="/kits">Kits</a> · <a href="/signup">Newsletter</a>
+      </nav>
+    </header>
     <main>
       <h1>Growing ferns indoors</h1>
       <p>
@@ -61,6 +36,9 @@
       </form>
       <p id="sent" role="status"></p>
     </main>
+    <footer class="site-bottom">
+      <span>A made-up shop. Nothing is sold here.</span> <a href="/about">About</a>
+    </footer>
 
     <script type="module">
       const button = document.querySelector("#tip-button");
