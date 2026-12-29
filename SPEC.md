@@ -164,7 +164,35 @@ CPU time as reported by Cloudflare, in whole milliseconds. The limit is 10 ms.
 - The slow shell and query requests came at the start of a run, which suggests a new Worker instance starting up.
 - **D1 reads need watching.** One 30-day query over 9,900 page views read 29,705 rows, so about 168 loads would use the free daily allowance. This is fine at 1,000 visits a month. Add daily totals if traffic grows.
 - **Request logs stay off for the ingest and demo Workers.** Cloudflare's logs include visitor IP addresses and approximate location, which section 5 forbids storing. They were on only while measuring generated traffic.
-- **The daily cleanup runs.** Its first run was at 03:00:13 UTC on 2026-12-29. It deleted nothing, which is right: the oldest row was from 2026-11-29. This was the milestone 0 build; the cleanup of the real tables is not deployed yet.
+- **The daily cleanup runs.** Its first run was at 03:00:13 UTC on 2026-12-29. It deleted nothing, which is right: the oldest row was from 2026-11-29. This was the milestone 0 build. The cleanup of the real tables is deployed since 19:55 UTC that day, and runs for the first time at 03:00 UTC on 2026-12-30.
+
+### First real deployment (2026-12-29)
+
+All migrations are applied, and both Workers run the code of milestones 1 to 4. The tables, files and secret of milestone 0 are deleted. No real site is connected.
+
+**The first CPU target, a 99th percentile under 10 ms, was not met.** The owner has since changed it to the 90th percentile, which every route meets: only the owner uses the dashboard, and the tracker sends a failed event batch again. Measured with 100 generated visits of 30 events each, about 30 visits by a browser, and 100 requests to each dashboard route. CPU time as reported by Cloudflare, in whole milliseconds:
+
+| Request | Requests | p50 | p90 | p99 | Max | Over 10 ms |
+|---|---|---|---|---|---|---|
+| Ingest: site config | 130 | 1 | 3 | 5 | 5 | 0 |
+| Ingest: event batch | 257 | 3 | 6 | 13 | 19 | 5 |
+| Ingest: replay chunk | 259 | 1 | 3 | 5 | 7 | 0 |
+| Ingest: delete a session | 128 | 2 | 2 | 5 | 5 | 0 |
+| Dashboard: pages | 109 | 3 to 4 | 5 to 9 | 8 to 28 | 28 | 6 |
+| Dashboard: list of visits | 113 | 4 | 8 | 26 | 70 | 4 |
+| Dashboard: one visit | 151 | 6 | 8 | 14 | 28 | 4 |
+| Dashboard: replay chunk | 94 | 6 | 9 | 14 | 14 | 3 |
+| Dashboard: statistics | 98 | 5 | 8 | 32 | 32 | 4 |
+| Dashboard: heatmap | 97 | 5 | 9 | 50 | 50 | 7 |
+| Dashboard: other API routes | 93 to 109 each | 3 to 5 | 6 to 8 | 8 to 29 | 34 | 0 to 6 each |
+
+- Cloudflare ended none of the 2,470 requests. As before, that leniency is not promised.
+- The database held 128 visits, so this says nothing about a year of data.
+- If Cloudflare starts to end requests for their CPU time, look for the cause first in the dashboard, where vinext passes on every API response.
+- **Replay chunks are smaller than expected:** 2.3 KB compressed at the median and 2.6 KB at most, for 56 chunks of the sample site, whose pages are small. The last chunk of a page is not compressed: 1.4 to 10.7 KB. A real site will show more.
+- **Nothing typed was stored.** A known text typed in Chromium and WebKit, and a known query string, were in no database row and no replay file. The typed field was masked in both.
+- **Request logs are off again for ingest.** Two requests were still logged in the 25 seconds in which the change spread, and none after that. All logged requests came from the computer that measured.
+- **Playwright loses the last batch of a page in Chromium** if it is given another user agent: that request goes out with the automated one, which ingest refuses. A Chromium that nothing controlled delivered it 4 of 4 times.
 
 ### Speed and database use with a year of data (local, 2026-12-28)
 
@@ -458,7 +486,7 @@ Routes under `/api`: `sites`, `sessions`, `sessions/:id` (with its neighbors in 
 
 | Area | Target |
 |---|---|
-| Worker CPU | 99th percentile under 10 ms on every route |
+| Worker CPU | 90th percentile under 10 ms on every route, and no request ended by Cloudflare for its CPU time |
 | Host page | No measurable layout shift; no main-thread task over 50 ms from the core script |
 | Dashboard API | Under 500 ms for a 30-day range at 12 months of data |
 | Replay start | Under 3 seconds for a 5-minute session on broadband |
