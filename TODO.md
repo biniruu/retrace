@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 5.5
+**Next task: S10** (the owner's), then 5.6
 
 ## How to use this list
 
@@ -244,7 +244,7 @@ Can be done at any point.
   - Check: seeding twice gives the same figures, and the demo looks the same with the clock a year ahead.
 - [x] **5.4 Demo banner** saying all data is generated. (§10)
   - Check: it is on every demo page and on no page of the real dashboard.
-- [ ] **5.5 Accessibility pass.** (§11)
+- [x] **5.5 Accessibility pass.** (§11)
   - Check: axe reports no WCAG AA violations on any page, and every main task can be done by keyboard alone.
 - [ ] **5.6 Browser pass** in current and previous Chrome, Edge, Firefox and Safari. (§11)
   - Check: record each version tested and its result here. List any that could not be tested.

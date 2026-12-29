@@ -35,7 +35,7 @@ export function ClickEventForm({ siteId, range, onDone }: Props) {
     <section aria-labelledby="new-event">
       <h2 id="new-event">Create a click event</h2>
       <form className="form" onSubmit={save}>
-        <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={64} /></label>
+        <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={64} autoFocus /></label>
         <label className="field">
           <span>CSS selector</span>
           <input

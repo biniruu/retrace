@@ -6,6 +6,7 @@ import type { ClickEvent } from "../../lib/event-types";
 import type { Funnel, FunnelCounts, FunnelGroup } from "../../lib/funnel-types";
 import { formatDay, formatDevice, formatDuration, formatShare } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
+import { Scroll } from "../ui/scroll";
 import { send, useApi } from "../ui/use-api";
 import { FunnelForm } from "./form";
 import { now } from "../../lib/now";
@@ -130,7 +131,7 @@ function Results({ id, site, from, to, link }: View & { id: string }) {
 
 function Groups({ groups, steps, title, format }: { groups: FunnelGroup[]; steps: FunnelStep[]; title: string; format(name: string | null): string }) {
   return (
-    <div className="scroll">
+    <Scroll label="Funnel by group">
       <table aria-labelledby="groups">
         <thead><tr><th scope="col">{title}</th>{steps.map((step, i) => <th key={i} scope="col">{i + 1}. {stepName(step)}</th>)}</tr></thead>
         <tbody>
@@ -147,6 +148,6 @@ function Groups({ groups, steps, title, format }: { groups: FunnelGroup[]; steps
           ))}
         </tbody>
       </table>
-    </div>
+    </Scroll>
   );
 }
