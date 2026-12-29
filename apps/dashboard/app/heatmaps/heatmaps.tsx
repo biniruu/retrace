@@ -1,14 +1,13 @@
 "use client";
 
-import "@rrweb/replay/dist/style.css";
 import { shareReaching } from "@retrace/shared";
-import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ClickGroup, Heatmap, HeatmapPage } from "../../lib/heatmap-types";
 import { formatCount, formatShare } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
 import { useApi } from "../ui/use-api";
-import { type Background, openBackground } from "./background";
-import { drawDepths, drawSpots, LEGEND, placeClicks, placeMoves } from "./draw";
+import { drawDepths, drawSpots, findAll, LEGEND, placeClicks, placeMoves } from "./draw";
+import { Overlay, useBackground } from "./overlay";
 
 /** Below this many page views, a few visitors decide what the map looks like. */
 const SMALL_SAMPLE = 30;
@@ -93,6 +92,16 @@ function OneHeatmap({ address, only }: { address: string; only: Only }) {
     else if (data.depths) drawDepths(canvas, width, height, data.depths, data.firstScreenPct, background.pageHeight, place);
   }, [data, background, weigh]);
 
+  /** Select the nearest element under the pointer that was clicked. */
+  function pick(element: Element | null) {
+    const clicked = [...new Set(data!.clicks!.groups.map((group) => group.selector))];
+    for (let at = element; at; at = at.parentElement) {
+      const matching = clicked.find((selector) => findAll(background!.document, selector)?.includes(at));
+      if (matching) return setSelected(matching);
+    }
+    setSelected(undefined);
+  }
+
   const total = data?.clicks ? data.clicks.groups.reduce((sum, group) => sum + weigh(group), 0) : 0;
   return (
     <>
@@ -122,8 +131,8 @@ function OneHeatmap({ address, only }: { address: string; only: Only }) {
           <div ref={root} className="heat-page" hidden={!background} />
           {background && (
             <Overlay
-              round={round} root={root} background={background} draw={draw}
-              selected={data?.clicks && selected} groups={data?.clicks?.groups} onSelect={setSelected}
+              label="Heatmap" round={round} root={root} background={background} draw={draw}
+              selected={data?.clicks && selected} onPick={data?.clicks && pick}
             />
           )}
           {background && data && (
@@ -134,132 +143,6 @@ function OneHeatmap({ address, only }: { address: string; only: Only }) {
         {data?.depths && <Depths data={data} />}
       </div>
     </>
-  );
-}
-
-/** Open the snapshot in `root`. `round` changes whenever its layout does. */
-function useBackground(snapshot: Heatmap["snapshot"]) {
-  const root = useRef<HTMLDivElement>(null);
-  const [background, setBackground] = useState<Background>();
-  const [problem, setProblem] = useState<string>();
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    if (!snapshot) return;
-    const abort = new AbortController();
-    let opened: Background | undefined;
-    openBackground(root.current!, snapshot, abort.signal).then((next) => {
-      opened = next;
-      next.onLayout(() => setRound((count) => count + 1));
-      setBackground(next);
-    }, (e: Error) => {
-      if (!abort.signal.aborted) setProblem(e.message);
-    });
-    return () => {
-      abort.abort();
-      opened?.destroy();
-      setBackground(undefined);
-      setProblem(undefined);
-    };
-  }, [snapshot]);
-  return { root, background, problem, round };
-}
-
-type OverlayProps = {
-  root: React.RefObject<HTMLDivElement | null>;
-  background: Background;
-  /** Changes when the layout of the page does. */
-  round: number;
-  draw(canvas: HTMLCanvasElement, width: number, height: number, scale: number, top: number): void;
-  groups?: ClickGroup[];
-  selected?: string;
-  onSelect(selector: string | undefined): void;
-};
-
-/**
- * Lies over the page and scrolls it. The frame keeps the size of the visitor's
- * window, because pages are laid out by it, and scrolls inside.
- */
-function Overlay({ root, background, round, draw, groups, selected, onSelect }: OverlayProps) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [size, setSize] = useState({ scale: 0, pageHeight: 0 });
-  const [box, setBox] = useState<DOMRect>();
-
-  useEffect(() => {
-    const measure = () => {
-      const { width, height, pageHeight } = background;
-      const scale = Math.min(1, root.current!.clientWidth / width, Math.max(300, innerHeight - 120) / height);
-      background.scale(scale);
-      root.current!.style.height = `${height * scale}px`;
-      setSize({ scale, pageHeight });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [root, background, round]);
-
-  const show = useCallback(() => {
-    if (size.scale === 0) return;
-    background.scrollTo(scroller.current!.scrollTop / size.scale);
-    const top = background.document.defaultView!.scrollY;
-    draw(canvas.current!, background.width * size.scale, background.height * size.scale, size.scale, top);
-    let found: Element | null = null;
-    if (selected) {
-      try {
-        found = background.document.querySelector(selected);
-      } catch {
-        // Not a selector that this browser knows.
-      }
-    }
-    setBox(found?.getBoundingClientRect());
-  }, [background, draw, size, selected]);
-  useEffect(show, [show]);
-
-  // Choosing an element in the list brings it into view.
-  useEffect(() => {
-    if (!selected || size.scale === 0) return;
-    try {
-      const rect = background.document.querySelector(selected)?.getBoundingClientRect();
-      if (rect && (rect.top < 0 || rect.bottom > background.height)) {
-        scroller.current!.scrollTop = (rect.top + background.document.defaultView!.scrollY - background.height / 3) * size.scale;
-      }
-    } catch {
-      // Not a selector that this browser knows.
-    }
-  }, [background, selected, size]);
-
-  /** Select the nearest element under the pointer that was clicked. */
-  function choose(event: MouseEvent) {
-    if (!groups) return;
-    const { left, top } = canvas.current!.getBoundingClientRect();
-    let element = background.document.elementFromPoint((event.clientX - left) / size.scale, (event.clientY - top) / size.scale);
-    const clicked = [...new Set(groups.map((group) => group.selector))];
-    for (; element; element = element.parentElement) {
-      const matching = clicked.find((selector) => {
-        try {
-          return element!.matches(selector);
-        } catch {
-          return false;
-        }
-      });
-      if (matching) return onSelect(matching);
-    }
-    onSelect(undefined);
-  }
-
-  const { scale, pageHeight } = size;
-  return (
-    <div
-      ref={scroller} className="heat-overlay" tabIndex={0} role="region" aria-label="Heatmap" onScroll={show}
-      style={{ width: background.width * scale, height: background.height * scale, marginTop: -background.height * scale }}
-    >
-      <div style={{ height: Math.max(pageHeight, background.height) * scale }}>
-        <div className="heat-window" style={{ height: background.height * scale }} onClick={choose}>
-          <canvas ref={canvas} />
-          {box && <span className="heat-selected" style={{ left: box.left * scale, top: box.top * scale, width: box.width * scale, height: box.height * scale }} />}
-        </div>
-      </div>
-    </div>
   );
 }
 

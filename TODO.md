@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 4.4
+**Next task: S10** (the owner's), then 4.6
 
 ## How to use this list
 
@@ -217,9 +217,9 @@ Can be done at any point.
   - Check: each metric matches 4.1.
 - [x] **4.3 Overview:** daily chart, previous-period comparison, all tables, and the share of anonymous visits. (§8)
   - Check: a browser test compares the displayed figures with 4.1; "consented visitors only" is shown.
-- [ ] **4.4 Events list** of custom and click events with counts. (§8)
+- [x] **4.4 Events list** of custom and click events with counts. (§8)
   - Check: counts match 4.1.
-- [ ] **4.5 Create a click event** with a preview on the latest snapshot. (§8)
+- [x] **4.5 Create a click event** with a preview on the latest snapshot. (§8)
   - Check: the preview highlights the matching element, a bad selector is refused, and the next visit records the event.
 - [ ] **4.6 Funnel calculation** in `packages/shared`: 2 to 8 ordered steps, `*` wildcards, actions allowed in between. (§8)
   - Check: unit tests cover steps out of order, repeated steps, wildcards and sessions that stop at each step.

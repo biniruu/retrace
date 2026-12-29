@@ -11,7 +11,7 @@ test("choosing a session in the list plays it, without running its scripts", asy
   const dashboard = await admin.newPage();
   const errors: string[] = [];
   dashboard.on("pageerror", (error) => errors.push(error.message));
-  await dashboard.goto("/recordings");
+  await dashboard.goto("/recordings?site=sample");
   await dashboard.locator(`a[href*="session=${sessionId}"]`).click();
 
   const replay = dashboard.frameLocator("iframe[title='Recorded page']");

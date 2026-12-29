@@ -23,6 +23,11 @@ test("every figure of the overview is the one counted by hand", async () => {
   assert.deepEqual(Object.keys(tables).sort(), Object.keys(EXPECTED.tables).sort());
 });
 
+test("events are counted by name and source", async () => {
+  const { events } = (await (await getApi(`/api/events?${period(COUNTED)}`)).json()) as { events: unknown };
+  assert.deepEqual(events, EXPECTED.events);
+});
+
 test("a day is one in the time zone of the site", async () => {
   const visits = async (site: string, on: string) => (await getStats(period(site, on, on))).days.map((row) => row.visits);
   // The same moment is in two dates.

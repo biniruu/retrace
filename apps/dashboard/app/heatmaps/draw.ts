@@ -4,18 +4,22 @@ import type { ClickGroup, Heatmap } from "../../lib/heatmap-types";
 /** Something at a place on the page, in its own pixels. */
 export type Spot = { x: number; y: number; weight: number };
 
+/** Every element that a selector matches, or null if it is not a selector. */
+export function findAll(page: Document, selector: string): Element[] | null {
+  try {
+    return [...page.querySelectorAll(selector)];
+  } catch {
+    return null;
+  }
+}
+
 /** Where each group of clicks is on this snapshot, and how many clicks had to be placed without their element. */
 export function placeClicks(page: Document, size: { width: number }, groups: ClickGroup[], weigh: (group: ClickGroup) => number) {
   const { scrollX, scrollY } = page.defaultView!;
   const boxes = new Map<string, DOMRect | null>();
   const boxOf = (selector: string) => {
     if (!boxes.has(selector)) {
-      let box: DOMRect | undefined;
-      try {
-        box = page.querySelector(selector)?.getBoundingClientRect();
-      } catch {
-        // Not a selector that this browser knows.
-      }
+      const box = findAll(page, selector)?.[0]?.getBoundingClientRect();
       boxes.set(selector, box && box.width > 0 && box.height > 0 ? box : null);
     }
     return boxes.get(selector)!;
@@ -82,6 +86,20 @@ export function drawSpots(canvas: HTMLCanvasElement, width: number, height: numb
     data[i + 3] = Math.min(220, 60 + amount);
   }
   context.putImageData(image, 0, 0);
+}
+
+/** Outline and color a number of elements. */
+export function drawBoxes(canvas: HTMLCanvasElement, width: number, height: number, elements: Element[], { scale }: Place) {
+  const context = start(canvas, width, height);
+  context.fillStyle = "rgb(244 114 48 / 0.35)";
+  context.strokeStyle = "rgb(196 60 16)";
+  context.lineWidth = 2;
+  for (const element of elements) {
+    const box = element.getBoundingClientRect();
+    const place = [box.left * scale, box.top * scale, box.width * scale, box.height * scale] as const;
+    context.fillRect(...place);
+    context.strokeRect(...place);
+  }
 }
 
 const BAND_PCT = 2;
