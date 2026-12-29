@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import type { Banner, ConsentMode } from "../../packages/shared/src/index.ts";
 import { SAMPLE } from "../../scripts/local.ts";
 import { query, storedFiles } from "../harness.ts";
-import { changePage, chunksOf, expect, sendNow, test, visit, withConfig } from "./visit.ts";
+import { changePage, chunksOf, expect, leaveOnce, sendNow, test, visit, withConfig } from "./visit.ts";
 
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
@@ -307,8 +307,7 @@ test.describe("the banner", () => {
     expect(await banner(page).evaluate((element) => getComputedStyle(element).position)).toBe("fixed");
     await button(page, "Accept").click();
     await page.waitForTimeout(300);
-    await page.goto("about:blank");
-    await expect.poll(() => chunksOf(sessionId).length).toBeGreaterThan(0);
+    await leaveOnce(page, () => expect(chunksOf(sessionId).length).toBeGreaterThan(0));
     expect(JSON.stringify(chunksOf(sessionId))).not.toContain("May we record");
     expect(JSON.stringify(chunksOf(sessionId))).not.toContain("We record how");
     expect(query("SELECT * FROM clicks WHERE session_id = ?", sessionId)).toEqual([]);
