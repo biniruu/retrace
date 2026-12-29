@@ -2,6 +2,7 @@ import { funnelCountsSql, FUNNEL_GROUPS, momentsAround, parseFunnel } from "@ret
 import type { Funnel, FunnelCounts, FunnelGroup } from "./funnel-types";
 import { type Range, Refusal } from "./refusal";
 import { db } from "./storage";
+import { now } from "./now";
 
 const MAX_FUNNELS = 100;
 /** Devices or referrers shown, those with the most sessions first. */
@@ -32,7 +33,7 @@ export async function addFunnel(siteId: string, body: Record<string, unknown>): 
   const { meta } = await db().prepare(
     `INSERT INTO funnels (id, site_id, name, steps, created_at) SELECT ?1, id, ?3, ?4, ?5 FROM sites
      WHERE id = ?2 AND (SELECT COUNT(*) FROM funnels WHERE site_id = ?2) < ${MAX_FUNNELS}`,
-  ).bind(id, siteId, ...readInput(body), Date.now()).run();
+  ).bind(id, siteId, ...readInput(body), now()).run();
   if (meta.changes === 0) throw new Refusal(409, `There is no such site, or it has ${MAX_FUNNELS} funnels already`);
   return id;
 }

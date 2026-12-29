@@ -16,6 +16,9 @@ Needs Node 22.18 or later and pnpm 9.
 | `pnpm test` | Build both Workers, run them locally and check them end to end |
 | `pnpm test:unit` | Test the shared rules and tracker logic; needs no servers |
 | `pnpm test:e2e` | Build both Workers, then visit the sample site in Chromium, Firefox and WebKit. Once: `pnpm exec playwright install chromium firefox webkit`. For one browser, add `--project=chromium` |
+| `pnpm demo` | Run the public demo on port 3001, with generated data of its own in `.local/demo`. The first start takes a minute to fill it |
+| `pnpm test:demo` | Build the demo, fill it twice and check in Chromium that it is open, unchangeable and always the same |
+| `pnpm demo:record` | Make the demo's recordings again, after a change to the sample site or the tracker |
 | `pnpm site` | Add or edit a tracked site; without arguments it lists its options. Uses the local database unless given `--deployed` |
 | `pnpm test:privacy` | Only the browser tests for privacy and consent. A release must not go out while any of them fails |
 | `pnpm measure` | Same setup, then measure CPU per request |
@@ -39,7 +42,7 @@ Follow [docs/INSTALL.md](docs/INSTALL.md): the script tag, the Content Security 
 | `apps/ingest` | Plain Worker: `/r.js`, `/v1/config`, `/v1/events`, `/v1/replay`, `/v1/forget` and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: list of visits, replay player and read API |
 | `apps/sample-site` | Made-up shop for tests and demo recordings; local only |
-| `demo` | Scripted visits to the sample site |
+| `demo` | Scripted visits to the sample site, their recordings, and the demo's data made from them |
 | `packages/tracker` | The script embedded on tracked sites, and the recorder it loads; the ingest Worker serves its build output |
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |
@@ -73,6 +76,18 @@ set -a; . ./.env.deploy; set +a
 | `RETRACE_ACCESS_AUDIENCE` | Audience tag of the Access application |
 
 They are read at build time. Without the Access settings, the dashboard API refuses every request.
+
+## Deploy the demo
+
+The demo is the same dashboard as a Worker of its own, `retrace-demo`, with its own database and bucket. Anyone can open it, and nobody can change anything in it. Create a D1 database `retrace-demo` and an R2 bucket `retrace-demo-replays` once, without an expiry rule. Then, from the project root:
+
+```bash
+export RETRACE_DEMO_D1_ID=<ID of the demo's database>
+pnpm demo:seed --deployed
+(cd apps/dashboard && RETRACE_DEMO=true npx cf deploy)
+```
+
+Set `RETRACE_DEMO` only for that one command: it is what turns sign-in off. It also chooses the demo's name and storage, so it cannot open the real dashboard. `demo:seed` replaces everything in the demo's database, and stops if it finds another site there. It writes about 30,000 rows with their indexes, out of 100,000 a day on the free plan.
 
 ## Measure CPU on Cloudflare
 

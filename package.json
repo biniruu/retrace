@@ -15,6 +15,10 @@
     "test:unit": "node --test \"tests/unit/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:privacy": "playwright test privacy consent",
+    "test:demo": "playwright test --config=playwright.demo.config.ts",
+    "demo": "node scripts/demo.ts",
+    "demo:seed": "node scripts/demo-seed.ts",
+    "demo:record": "RECORD_DEMO=true playwright test sample-site --project=chromium",
     "measure": "node tests/measure-cpu.ts"
   },
   "devDependencies": {

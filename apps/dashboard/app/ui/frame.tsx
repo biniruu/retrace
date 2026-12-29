@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Site } from "../../lib/sites";
 import { useApi } from "./use-api";
 import { changed, type Changes, useQuery } from "./use-query";
+import { now } from "../../lib/now";
 
 const PAGES = [["/", "Overview"], ["/recordings", "Recordings"], ["/heatmaps", "Heatmaps"], ["/events", "Events"], ["/funnels", "Funnels"], ["/sites", "Sites"]] as const;
 
@@ -65,7 +66,7 @@ export function Frame({ title, hasRange = true, empty, children }: Props) {
   // A place in a list means nothing for another site or other dates.
   const choose = (changes: Changes) => setQuery({ ...changes, before: null });
   const site = data?.sites.find(({ id }) => id === query?.get("site")) ?? data?.sites[0];
-  const today = site && dayIn(site.timezone, Date.now());
+  const today = site && dayIn(site.timezone, now());
   const chosen = query && today ? rangeOf(query, today) : undefined;
 
   let content: ReactNode;
