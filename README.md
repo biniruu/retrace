@@ -22,7 +22,7 @@ Needs Node 22.18 or later and pnpm 9.
 
 `pnpm dev` signs you in through a proxy on port 3000, which adds the same kind of token as Cloudflare Access. It listens on this computer only. The dashboard itself, on port 3001, still refuses requests without a token. Local data in `.local/state` is kept between runs.
 
-The sample site, on port 3004, is a made-up page to visit and record. Its form sends nothing.
+The sample site, on port 3004, is a made-up shop to visit and record. Its forms send nothing, and one button does nothing on purpose.
 
 `pnpm dev` builds the tracker once, at the start: restart it after changing `packages/tracker`.
 
@@ -38,7 +38,8 @@ Follow [docs/INSTALL.md](docs/INSTALL.md): the script tag, the Content Security 
 |---|---|
 | `apps/ingest` | Plain Worker: `/r.js`, `/v1/config`, `/v1/events`, `/v1/replay`, `/v1/forget` and the daily cron |
 | `apps/dashboard` | Next.js app on vinext: list of visits, replay player and read API |
-| `apps/sample-site` | Made-up content page for tests and demo recordings; local only |
+| `apps/sample-site` | Made-up shop for tests and demo recordings; local only |
+| `demo` | Scripted visits to the sample site |
 | `packages/tracker` | The script embedded on tracked sites, and the recorder it loads; the ingest Worker serves its build output |
 | `packages/shared` | Types, limits and validators that the tracker and the Workers share |
 | `config/resources.ts` | D1 and R2 names shared by both Workers |

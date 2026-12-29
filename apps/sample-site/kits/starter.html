@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Starter kit – Fern &amp; Field</title>
+    <link rel="icon" href="data:," />
+    <script async src="http://localhost:3002/r.js" data-site="sample-site"></script>
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <header class="site-top">
+      <strong>Fern &amp; Field</strong>
+      <nav aria-label="Site">
+        <a href="/">Home</a> · <a href="/guides">Guides</a> · <a href="/kits">Kits</a> · <a href="/signup">Newsletter</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Starter kit</h1>
+      <div class="picture"></div>
+      <p>Everything for your first fern, in a box that fits through the letter slot.</p>
+      <ul><li>One young sword fern</li><li>A clay pot of 14 cm</li><li>Two liters of soil</li></ul>
+      <button type="button" id="add-to-basket">Add to basket</button>
+      <p id="basket" role="status"></p>
+      <h2>Questions</h2>
+      <p>Will it survive the post? Yes, for three days. Unpack it as soon as it arrives.</p>
+      <p>Not sure yet? <a href="/signup">Get one tip a month</a>.</p>
+    </main>
+    <footer class="site-bottom">
+      <span>A made-up shop. Nothing is sold here.</span> <a href="/about">About</a>
+    </footer>
+    <script type="module">
+      document.querySelector("#add-to-basket").addEventListener("click", () => {
+        document.querySelector("#basket").textContent = "Added. This shop is made up, so that is as far as it goes.";
+      });
+    </script>
+  </body>
+</html>

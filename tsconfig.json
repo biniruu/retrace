@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["scripts", "tests", "playwright.config.ts", "packages/tracker/build.ts"]
+  "include": ["scripts", "tests", "demo", "playwright.config.ts", "packages/tracker/build.ts"]
 }

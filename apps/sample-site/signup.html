@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Newsletter – Fern &amp; Field</title>
+    <link rel="icon" href="data:," />
+    <script async src="http://localhost:3002/r.js" data-site="sample-site"></script>
+    <link rel="stylesheet" href="/site.css" />
+  </head>
+  <body>
+    <header class="site-top">
+      <strong>Fern &amp; Field</strong>
+      <nav aria-label="Site">
+        <a href="/">Home</a> · <a href="/guides">Guides</a> · <a href="/kits">Kits</a> · <a href="/signup">Newsletter</a>
+      </nav>
+    </header>
+    <main>
+      <h1>One fern tip a month</h1>
+      <p>No more than that, and you can stop whenever you like.</p>
+      <form method="post">
+        <label>Email <input name="email" type="email" autocomplete="off" required /></label>
+        <fieldset>
+          <legend>What do you grow?</legend>
+          <label><input type="radio" name="level" value="none" checked /> Nothing yet</label>
+          <label><input type="radio" name="level" value="some" /> A few plants</label>
+          <label><input type="radio" name="level" value="many" /> A jungle</label>
+        </fieldset>
+        <button type="submit">Sign up</button>
+      </form>
+      <p id="done" role="status"></p>
+    </main>
+    <footer class="site-bottom">
+      <span>A made-up shop. Nothing is sold here.</span> <a href="/about">About</a>
+    </footer>
+    <script type="module">
+      // This is a made-up site: the form sends nothing anywhere. Retrace only learns that it was used.
+      document.querySelector("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        window.retrace?.track("signup", { form: "newsletter" });
+        event.target.hidden = true;
+        document.querySelector("#done").textContent = "Thanks! The first tip arrives next month.";
+      });
+    </script>
+  </body>
+</html>
