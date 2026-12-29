@@ -164,7 +164,7 @@ CPU time as reported by Cloudflare, in whole milliseconds. The limit is 10 ms.
 - The slow shell and query requests came at the start of a run, which suggests a new Worker instance starting up.
 - **D1 reads need watching.** One 30-day query over 9,900 page views read 29,705 rows, so about 168 loads would use the free daily allowance. This is fine at 1,000 visits a month. Add daily totals if traffic grows.
 - **Request logs stay off for the ingest and demo Workers.** Cloudflare's logs include visitor IP addresses and approximate location, which section 5 forbids storing. They were on only while measuring generated traffic.
-- Not yet seen on Cloudflare: the daily cleanup, which first runs at 03:00 UTC. It passes locally.
+- **The daily cleanup runs.** Its first run was at 03:00:13 UTC on 2026-12-29. It deleted nothing, which is right: the oldest row was from 2026-11-29. This was the milestone 0 build; the cleanup of the real tables is not deployed yet.
 
 ### Speed and database use with a year of data (local, 2026-12-28)
 
@@ -480,7 +480,7 @@ Work starts with a thin local slice through milestones 1 and 2: record one visit
 **0. Prove the platform**
 - Deploy a vinext app that reads D1 and R2 behind Access, and an ingest Worker with a cron.
 - Done when real CPU times are measured and the vinext decision in section 3 is made.
-- Status: deployed and measured on 2026-12-28; vinext stays. Left to confirm: the first daily cleanup on Cloudflare.
+- Status: deployed and measured on 2026-12-28; vinext stays. The first daily cleanup on Cloudflare was confirmed on 2026-12-29.
 
 **1. Capture**
 - Tracker, consent modes, banner, masking, ingestion, caps and retention.
