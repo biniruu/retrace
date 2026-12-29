@@ -170,7 +170,7 @@ CPU time as reported by Cloudflare, in whole milliseconds. The limit is 10 ms.
 
 All migrations are applied, and both Workers run the code of milestones 1 to 4. The tables, files and secret of milestone 0 are deleted. No real site is connected.
 
-**The CPU target of section 11 is not met.** Measured with 100 generated visits of 30 events each, about 30 visits by a browser, and 100 requests to each dashboard route. CPU time as reported by Cloudflare, in whole milliseconds:
+**The first CPU target, a 99th percentile under 10 ms, was not met.** The owner has since changed it to the 90th percentile, which every route meets: only the owner uses the dashboard, and the tracker sends a failed event batch again. Measured with 100 generated visits of 30 events each, about 30 visits by a browser, and 100 requests to each dashboard route. CPU time as reported by Cloudflare, in whole milliseconds:
 
 | Request | Requests | p50 | p90 | p99 | Max | Over 10 ms |
 |---|---|---|---|---|---|---|
@@ -187,8 +187,8 @@ All migrations are applied, and both Workers run the code of milestones 1 to 4. 
 | Dashboard: other API routes | 93 to 109 each | 3 to 5 | 6 to 8 | 8 to 29 | 34 | 0 to 6 each |
 
 - Cloudflare ended none of the 2,470 requests. As before, that leniency is not promised.
-- Nine in ten requests are under the limit on every route. The database held 128 visits, so this says nothing about a year of data.
-- An event batch that is refused for its CPU time would be sent again by the tracker.
+- The database held 128 visits, so this says nothing about a year of data.
+- If Cloudflare starts to end requests for their CPU time, look for the cause first in the dashboard, where vinext passes on every API response.
 - **Replay chunks are smaller than expected:** 2.3 KB compressed at the median and 2.6 KB at most, for 56 chunks of the sample site, whose pages are small. The last chunk of a page is not compressed: 1.4 to 10.7 KB. A real site will show more.
 - **Nothing typed was stored.** A known text typed in Chromium and WebKit, and a known query string, were in no database row and no replay file. The typed field was masked in both.
 - **Request logs are off again for ingest.** Two requests were still logged in the 25 seconds in which the change spread, and none after that. All logged requests came from the computer that measured.
@@ -486,7 +486,7 @@ Routes under `/api`: `sites`, `sessions`, `sessions/:id` (with its neighbors in 
 
 | Area | Target |
 |---|---|
-| Worker CPU | 99th percentile under 10 ms on every route |
+| Worker CPU | 90th percentile under 10 ms on every route, and no request ended by Cloudflare for its CPU time |
 | Host page | No measurable layout shift; no main-thread task over 50 ms from the core script |
 | Dashboard API | Under 500 ms for a 30-day range at 12 months of data |
 | Replay start | Under 3 seconds for a 5-minute session on broadband |

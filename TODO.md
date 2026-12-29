@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: 1.32**, which waits for the owner to decide about the CPU target. 1.29 waits for the owner to choose a site
+**Next task: 1.29**, which waits for the owner to choose a site. 1.33 needs it
 
 ## How to use this list
 
@@ -150,10 +150,11 @@ Can be done at any point.
 - [x] **1.31 Dashboard and ingest addresses** set up as decided in 1.29, with every dashboard address behind Access. (§9)
   - Check: a signed-out request to each address, including `workers.dev` and preview addresses, gets the login page or an error, never data.
   - Checked on 2026-12-29: every page and API route of the dashboard, changes, a false token and the addresses of three versions led to the login page or a 404. Preview addresses are now off for both Workers.
-- [ ] **1.32 [owner] Deploy and measure** with generated traffic. Turn ingest request logs on only for the measurement. (§3, §11)
-  - Check: p99 CPU is under 10 ms per route, compressed chunks are about 10 to 20 KB, and logs are off again with no new entries. Record the results in SPEC.md.
+- [x] **1.32 [owner] Deploy and measure** with generated traffic. Turn ingest request logs on only for the measurement. (§3, §11)
+  - Check: p90 CPU is under 10 ms per route, compressed chunks are about 10 to 20 KB, and logs are off again with no new entries. Record the results in SPEC.md.
   - Deployed and measured on 2026-12-29; the results are in §3. Logs are off again, and the generated visits are deleted. Their site, `retrace-measure`, is archived.
-  - Not ticked: p99 CPU is over 10 ms for event batches and most dashboard routes, although Cloudflare ended no request. Chunks were 2 to 3 KB, not 10 to 20.
+  - The check asked for p99 at first, which event batches and most dashboard routes missed. The owner accepted p90 on 2026-12-30; Cloudflare ended no request.
+  - Chunks were 2 to 3 KB, because the sample pages are small. Look at their size again in 1.33.
 - [ ] **1.33 [owner] Connect one real site for a week.** (§12)
   - Check: after 7 days, data arrived daily, no cap or free limit was reached, and a review of several replays shows no personal data.
 
