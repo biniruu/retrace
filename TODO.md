@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: 0.1**, before anything is deployed, then 1.29 and the rest of 1 and 5, which need the owner
+**Next task: 1.29** (the owner's), then the rest of 1 and 5, which needs the owner too
 
 ## How to use this list
 
@@ -51,8 +51,10 @@ Not in the slice: consent banner, filters, heatmaps, signals, statistics. Input 
 
 Can be done at any point.
 
-- [ ] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
+- [x] **0.1 Confirm the cleanup runs on Cloudflare.** It first runs at 03:00 UTC on 2026-12-29. (§12)
   - Check: the deployed dashboard shows a "Last cleanup" time instead of "never". The build that is deployed now shows it on its first page; from 1.28 on, it is in the `cleanups` table. Record it in SPEC.md.
+  - Confirmed on 2026-12-29 by reading the deployed `probe_cron` table, where the dashboard gets that time. The page itself was not opened, because it needs the owner's sign-in.
+  - After the deployment in 1.32, check the `cleanups` table too: the cleanup of the real tables has not run on Cloudflare yet.
 - [x] **0.2 [owner] Put the project in git.** Choose whether to create a repository and where to host it. Task 1.26 needs a host that can run checks.
   - Check: `git status` is clean, and `git ls-files` lists no `.env*`, `.local` or `node_modules` files.
   - Hosted on GitHub as `biniruu/retrace`. Checked at the first commit, `d1a5a9b`.
