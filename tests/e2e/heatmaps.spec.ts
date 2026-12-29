@@ -134,7 +134,12 @@ test("movement and scrolling are drawn, and a small sample is pointed out below 
   await visited.mouse.move(600, 150);
   await visited.waitForTimeout(150);
   await visited.mouse.move(605, 155);
-  await finish(visited, sessionId, 0);
+  // The local database can be busy for a moment, so leave only once the movement is stored.
+  await expect(async () => {
+    await sendNow(visited);
+    expect(query("SELECT m.samples FROM move_grids m JOIN pageviews p ON p.id = m.pageview_id WHERE p.session_id = ?", sessionId)).toEqual([{ samples: 3 }]);
+  }).toPass();
+  await visited.close();
 
   const page = await openHeatmap(admin, `path=${path}&view=moves`);
   await expect(page.getByText("1 page view, 1 with mouse movement")).toBeVisible();
