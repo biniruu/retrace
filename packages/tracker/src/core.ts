@@ -35,7 +35,7 @@ function choose(choice: "accept" | "decline") {
 async function forget({ host, site }: Place, ids: string[], settled?: Promise<unknown> | null) {
   if (ids.length === 0) return;
   saveToForget([...new Set([...sessionsToForget(), ...ids])]);
-  const ask = (id: string) => post(`${host}/v1/forget`, JSON.stringify({ site, session: id }), () => false, true);
+  const ask = (id: string) => post(`${host}/v1/forget`, JSON.stringify({ site, session: id }), undefined, true);
   // At once, in case the page closes, and again if something could have arrived after that.
   let outcomes = await Promise.all(ids.map(ask));
   if (settled) {

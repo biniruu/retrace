@@ -383,6 +383,39 @@ test.describe("a change of mind", () => {
     expect(traces(sessionId)).toEqual([]);
   });
 
+  test("a batch that waits for its next try does not hold up the deletion", async ({ visitor }) => {
+    const page = await visitor.newPage();
+    await page.clock.install();
+    const sessionId = await visit(page);
+    let older: string | undefined;
+    let tries = 0;
+    await page.route("**/v1/events", async (route) => {
+      const body = route.request().postData()!;
+      older ??= body;
+      if (body === older) {
+        tries++;
+        return route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" } });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await route.continue();
+    });
+    await page.getByText("Ferns like shade").click();
+    await sendNow(page);
+    // After its third try, it waits for 15 seconds.
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect(tries).toBe(3);
+    }).toPass();
+    await page.getByText("Ferns like shade").click();
+    const arrived = page.waitForResponse((res) => res.url().endsWith("/v1/events") && res.status() === 204);
+    await sendNow(page);
+    await consent(page, "decline");
+    await arrived;
+    await expect.poll(() => deviceStorage(page), { timeout: 8000 }).toEqual(["retrace-choice"]);
+    expect(traces(sessionId)).toEqual([]);
+    expect(tries).toBe(3);
+  });
+
   test("a session that could not be deleted is deleted on the next page", async ({ visitor }) => {
     const page = await visitor.newPage();
     const sessionId = await visit(page);

@@ -289,6 +289,7 @@ Core script: 10 KB gzipped at most, enforced in CI; it is 5.3 KB. The recorder l
 - Global Privacy Control counts as a decline and shows no banner, even if the visitor accepted earlier or the page asks for the banner.
 - A page view that was counted anonymously joins the session if the visitor accepts on that page, so it is counted once.
 - After a decline, the session's ID is kept on the device until the server has confirmed the deletion, so that it can be asked again.
+- A batch that was on its way during a decline can arrive after the deletion, so the tracker asks for it again once nothing is on its way. A batch that is only waiting for its next try is dropped at once. If the page closes before the second request, what arrived stays stored until the visitor returns to the site.
 - The visitor ID is a random 128-bit value in `localStorage`, separate per site, and expires after 12 months.
 
 > **Check before launch.** Recording by default generally conflicts with EU and UK rules, which expect consent before non-essential tracking or device storage. Use `split` or `consent` on any site with visitors there. The dashboard shows this warning beside the mode setting. This is a design note, not legal advice.
