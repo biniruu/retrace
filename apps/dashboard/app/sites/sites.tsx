@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Usage } from "../../lib/usage";
 import { formatBytes, formatTime } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
+import { Scroll } from "../ui/scroll";
 import { useApi } from "../ui/use-api";
 import { SiteForm } from "./form";
 
@@ -30,7 +31,7 @@ function Sites({ site, sites, ingestOrigin, reloadSites, query, setQuery, link }
   };
   return (
     <>
-      <div className="scroll">
+      <Scroll label="List of sites">
         <table>
           <thead>
             <tr><th scope="col">Name</th><th scope="col">Key</th><th scope="col">Last data received</th><th scope="col">Consent</th></tr>
@@ -46,7 +47,7 @@ function Sites({ site, sites, ingestOrigin, reloadSites, query, setQuery, link }
             ))}
           </tbody>
         </table>
-      </div>
+      </Scroll>
       {isAdding ? (
         <section aria-labelledby="form-title">
           <h2 id="form-title">Add a site</h2>
@@ -79,7 +80,7 @@ function Snippet({ siteKey, ingestOrigin }: { siteKey: string; ingestOrigin: str
   return (
     <>
       <p>Put this in the <code>&lt;head&gt;</code> of every page to record:</p>
-      <pre id="snippet"><code>{snippet}</code></pre>
+      <pre id="snippet" tabIndex={0} role="region" aria-label="Snippet"><code>{snippet}</code></pre>
       <p><button type="button" onClick={copy}>Copy</button> <span role="status">{message}</span></p>
       {!ingestOrigin && <p>Replace INGEST_HOST with the address of the ingest Worker. Set RETRACE_INGEST_ORIGIN when deploying to have it filled in.</p>}
       <p>If the site has a Content Security Policy, allow <code>{host}</code> in <code>script-src</code> and <code>connect-src</code>.</p>

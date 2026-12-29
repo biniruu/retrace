@@ -37,9 +37,15 @@ for (const { name, device, start, referrer, steps, paths, signals = [], events =
     await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
     const page = await context.newPage();
     let sessionId = "";
+    let trackedPath = "";
     page.on("request", (request) => {
-      if (request.method() === "POST" && request.url().endsWith("/v1/events")) sessionId ||= request.postDataJSON().session.id;
+      if (request.method() !== "POST" || !request.url().endsWith("/v1/events")) return;
+      const batch = request.postDataJSON();
+      sessionId ||= batch.session.id;
+      trackedPath = batch?.events[0].path ?? trackedPath;
     });
+    // Without a person's pauses, a click could come before the tracker of the new page listens.
+    const tracked = (path: string) => expect.poll(() => trackedPath).toBe(path);
 
     // The local database can be busy for a moment, so what was done is sent again until it is stored.
     const stored = async (clicks: number) => {
@@ -51,7 +57,7 @@ for (const { name, device, start, referrer, steps, paths, signals = [], events =
         if (isRecording) expect(new Set(chunksOf(sessionId).map(({ key }) => key.split("/")[3])).size).toBe(query("SELECT id FROM pageviews WHERE session_id = ?", sessionId).length);
       }).toPass();
     };
-    const person = new Person(page, device, { pace: isRecording ? 1 : 0, origin: SAMPLE, beforeLeaving: stored });
+    const person = new Person(page, device, { pace: isRecording ? 1 : 0, origin: SAMPLE, beforeLeaving: stored, afterArriving: tracked });
     await page.goto(`${SAMPLE}${start}`, { referer: referrer });
     await steps(person);
     await stored(person.clicks);

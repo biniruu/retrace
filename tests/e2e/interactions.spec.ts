@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import { query } from "../harness.ts";
 import { changePage, expect, leaveOnce, sendNow, test, visit, withConfig } from "./visit.ts";
 

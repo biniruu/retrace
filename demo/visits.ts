@@ -29,6 +29,8 @@ type Options = {
   origin: string;
   /** Called before the page is left, to wait until what was done on it is stored. */
   beforeLeaving(clicks: number): Promise<void>;
+  /** Called on each next page, to wait until it is followed. */
+  afterArriving(path: string): Promise<void>;
 };
 
 /** Someone who reads, scrolls, points and types. */
@@ -132,6 +134,7 @@ export class Person {
     await this.press(target);
     this.clicks++;
     await this.page.waitForURL(`${this.options.origin}${path}`);
+    await this.options.afterArriving(path);
     await this.wait(900);
   }
 
@@ -139,6 +142,7 @@ export class Person {
     await this.options.beforeLeaving(this.clicks);
     await this.page.goBack();
     await this.page.waitForURL(`${this.options.origin}${path}`);
+    await this.options.afterArriving(path);
     await this.wait(900);
   }
 }

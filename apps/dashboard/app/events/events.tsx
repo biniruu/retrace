@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ClickEvent, EventCount } from "../../lib/event-types";
 import { formatTime } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
+import { Scroll } from "../ui/scroll";
 import { send, useApi } from "../ui/use-api";
 import { ClickEventForm } from "./form";
 
@@ -29,7 +30,7 @@ function Events({ site, from, to }: View) {
       {!data && !error && <p>Loading…</p>}
       {data?.events.length === 0 && <p>No events on these dates.</p>}
       {data && data.events.length > 0 && (
-        <div className="scroll">
+        <Scroll label="List of events">
           <table aria-label="Events">
             <thead><tr><th scope="col">Name</th><th scope="col">Sent by</th><th scope="col" className="number">Times</th><th scope="col" className="number">Visits</th></tr></thead>
             <tbody>
@@ -41,14 +42,14 @@ function Events({ site, from, to }: View) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       )}
 
       <h2 id="click-events">Click events</h2>
       <p className="hint">A click event is recorded when a visitor clicks an element that its selector matches. It has no data from before it was created.</p>
       {(rules.error ?? problem) && <p role="alert">{rules.error ?? problem}</p>}
       {rules.data && rules.data.clickEvents.length > 0 && (
-        <div className="scroll">
+        <Scroll label="List of click events">
           <table aria-labelledby="click-events">
             <thead><tr><th scope="col">Name</th><th scope="col">Selector</th><th scope="col">Created</th><th scope="col"><span className="unseen">Delete</span></th></tr></thead>
             <tbody>
@@ -60,7 +61,7 @@ function Events({ site, from, to }: View) {
               ))}
             </tbody>
           </table>
-        </div>
+        </Scroll>
       )}
       {isAdding
         ? <ClickEventForm siteId={site.id} range={range} onDone={() => { setIsAdding(false); rules.reload(); }} />

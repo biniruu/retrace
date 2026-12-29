@@ -3,6 +3,7 @@
 import type { SessionRow } from "../../lib/session-types";
 import { formatCountry, formatDuration, formatTime } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
+import { Scroll } from "../ui/scroll";
 import { useApi } from "../ui/use-api";
 import { Filters, filtersIn } from "./filters";
 
@@ -38,7 +39,7 @@ function Recordings(view: View) {
 
 function SessionTable({ sessions, filters, site, link }: View & { sessions: SessionRow[]; filters: Record<string, string> }) {
   return (
-    <div className="scroll">
+    <Scroll label="List of visits">
       <table>
         <thead>
           <tr>
@@ -64,6 +65,6 @@ function SessionTable({ sessions, filters, site, link }: View & { sessions: Sess
           ))}
         </tbody>
       </table>
-    </div>
+    </Scroll>
   );
 }

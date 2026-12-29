@@ -54,7 +54,7 @@ export function FunnelForm({ view: { site, from, to }, funnel, onSaved, onCancel
     <section aria-labelledby="funnel-form">
       <h2 id="funnel-form">{funnel ? "Edit the funnel" : "Create a funnel"}</h2>
       <form className="form" onSubmit={save}>
-        <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>
+        <label className="field"><span>Name</span><input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoFocus /></label>
         <p className="hint">Steps must be taken in this order. Other pages and events may come in between. In a path, one <code>*</code> stands for any text, as in <code>/blog/*</code>.</p>
         {rows.map(({ key, step }, i) => (
           <fieldset key={key}>
