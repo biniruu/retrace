@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: 1.24**, then 1.31 and 1.32, which all need the owner's approval. 1.29 waits for the owner to choose a site
+**Next task: 1.31**, then 1.32, which both need the owner's approval. 1.29 waits for the owner to choose a site
 
 ## How to use this list
 
@@ -125,8 +125,10 @@ Can be done at any point.
   - Check: known strings typed into every input type and put in a query string are in no row or chunk. Each consent mode sends only what §5 allows. Turning masking off on purpose makes the suite fail.
 - [x] **1.23 Yearly cleanup:** the daily cron deletes rows older than 12 months in batches, from every table that holds visits. (§5)
   - Check: a Worker test with old and new rows leaves only the new ones and no orphans.
-- [ ] **1.24 [owner] 30-day replay expiry:** add the R2 lifecycle rule for `replays/`. Needs approval because it deletes deployed files. (§5)
+- [x] **1.24 [owner] 30-day replay expiry:** add the R2 lifecycle rule for `replays/`. Needs approval because it deletes deployed files. (§5)
   - Check: reading the rule back from Cloudflare shows the `replays/` prefix and 30 days.
+  - Approved by the owner, added and read back on 2026-12-29: `replays/`, 2,592,000 seconds. Cloudflare's own rule for unfinished uploads is still there. Setting rules replaces the whole list, so send both.
+  - The bucket also holds 21 test files of milestone 0 under `probe/`, which the rule does not cover. Deleting them needs approval.
 - [x] **1.25 Three browsers:** run the end-to-end tests in Chromium, Firefox and WebKit. (§11)
   - Check: `pnpm test:e2e` passes in all three.
 - [x] **1.26 Size limits and automatic checks:** core at most 10 KB gzipped; record the recorder's size and fail on growth over 10%. (§4)

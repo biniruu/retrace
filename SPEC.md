@@ -307,7 +307,7 @@ Plain text, Accept and Decline buttons of equal prominence, and a link to the si
 
 ### Deletion
 
-- **Replays:** an R2 lifecycle rule deletes `replays/` objects at 30 days. Cloudflare says removal typically happens within 24 hours after that, so the dashboard hides replays at exactly 30 days.
+- **Replays:** an R2 lifecycle rule deletes `replays/` objects at 30 days. It is set on the deployed bucket since 2026-12-29. Cloudflare says removal typically happens within 24 hours after that, so the dashboard hides replays at exactly 30 days.
 - **Statistics:** a daily cron deletes rows older than 12 months in batches.
 - **On request:** the admin can delete one session, or everything for a visitor ID.
 - D1 Time Travel can restore deleted rows for 7 days on the free plan. Privacy policies should allow for that.
