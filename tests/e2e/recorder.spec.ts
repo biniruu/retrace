@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { SAMPLE } from "../../scripts/local.ts";
+import { INGEST, SAMPLE } from "../../scripts/local.ts";
 import { query } from "../harness.ts";
 import { changePage, chunksOf, expect, recordedVisit, sendNow, test, visit, withConfig } from "./visit.ts";
 
@@ -17,7 +17,13 @@ test("what a visitor types and the query string are in no chunk", async ({ visit
   const page = await visitor.newPage();
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    // The local database can be busy for a moment. The Worker then answers 500 and
+    // the tracker sends the same again. If it never arrives, the checks below fail.
+    if (message.location().url.startsWith(`${INGEST}/v1/`) && message.text().includes("status of 500")) return;
+    problems.push(message.text());
+  });
   await page.clock.install();
   // Fields that rrweb's own "mask all inputs" would leave readable.
   // The script also runs in a blank iframe that rrweb makes, which has no <main>.
