@@ -1,6 +1,5 @@
-import { RecordingsPage } from "./recordings/recordings";
+import { OverviewPage } from "./overview/overview";
 
-// Until there is an overview (task 4.3).
 export default function Page() {
-  return <RecordingsPage />;
+  return <OverviewPage />;
 }

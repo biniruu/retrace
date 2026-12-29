@@ -33,7 +33,7 @@ test("a visit is recorded, stored without what was typed, and played back", asyn
   }
 
   const dashboard = await admin.newPage();
-  await dashboard.goto("/");
+  await dashboard.goto("/recordings");
   await dashboard.locator(`a[href*="session=${sessionId}"]`).click();
   const replay = dashboard.frameLocator("iframe[title='Recorded page']");
   await expect(replay.getByRole("heading", { name: "Growing ferns indoors" })).toBeVisible();

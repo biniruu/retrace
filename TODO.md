@@ -2,7 +2,7 @@
 
 Built from [SPEC.md](SPEC.md), which stays the source of truth. `§` numbers point to its sections.
 
-**Next task: S10** (the owner's), then 4.1
+**Next task: S10** (the owner's), then 4.4
 
 ## How to use this list
 
@@ -211,11 +211,11 @@ Can be done at any point.
 
 **Done when** every figure matches a hand-counted test dataset.
 
-- [ ] **4.1 Hand-counted dataset:** a small fixture with expected results worked out by hand, including anonymous visits, bounces, returning visitors and two time zones. (§8)
+- [x] **4.1 Hand-counted dataset:** a small fixture with expected results worked out by hand, including anonymous visits, bounces, returning visitors and two time zones. (§8)
   - Check: the expected figures and how each was counted are written beside the fixture, not produced by the code under test.
-- [ ] **4.2 Statistics API** for every metric in the §8 table.
+- [x] **4.2 Statistics API** for every metric in the §8 table.
   - Check: each metric matches 4.1.
-- [ ] **4.3 Overview:** daily chart, previous-period comparison, all tables, and the share of anonymous visits. (§8)
+- [x] **4.3 Overview:** daily chart, previous-period comparison, all tables, and the share of anonymous visits. (§8)
   - Check: a browser test compares the displayed figures with 4.1; "consented visitors only" is shown.
 - [ ] **4.4 Events list** of custom and click events with counts. (§8)
   - Check: counts match 4.1.

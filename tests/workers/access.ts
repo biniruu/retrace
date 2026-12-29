@@ -9,7 +9,7 @@ test("the shell is static and holds no data", async () => {
   const res = await fetch(DASHBOARD);
   const html = await res.text();
   assert.equal(res.status, 200);
-  assert.match(html, /<h1>Recordings<\/h1>/);
+  assert.match(html, /<h1>Overview<\/h1>/);
   assert.match(html, /Loading/);
 });
 
@@ -21,6 +21,7 @@ const ROUTES: { file: string; method: string; path: string; status: number; bad?
   { file: "sites/[id]", method: "PUT", path: "/api/sites/none", status: 400, bad: { body: { settings: { name: "" } } } },
   { file: "heatmap", method: "GET", path: `/api/heatmap?${recent()}&path=/&device=desktop&view=clicks`, status: 200, bad: { path: `/api/heatmap?${recent()}&path=/&device=desktop&view=x` } },
   { file: "heatmap/pages", method: "GET", path: `/api/heatmap/pages?${recent()}`, status: 200, bad: { path: "/api/heatmap/pages?site=sample" } },
+  { file: "stats", method: "GET", path: `/api/stats?${recent()}`, status: 200, bad: { path: "/api/stats?site=sample&from=2026-01-02&to=2026-01-01" } },
   { file: "usage", method: "GET", path: "/api/usage", status: 200 },
   { file: "sessions", method: "GET", path: `/api/sessions?${recent()}`, status: 200, bad: { path: "/api/sessions?site=sample&from=2026-02-30&to=2026-03-01" } },
   { file: "sessions/[id]", method: "GET", path: `/api/sessions/${none}`, status: 404 },

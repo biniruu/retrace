@@ -4,7 +4,7 @@ import "@rrweb/replay/dist/style.css";
 import { shareReaching } from "@retrace/shared";
 import { type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { ClickGroup, Heatmap, HeatmapPage } from "../../lib/heatmap-types";
-import { formatCount } from "../ui/format";
+import { formatCount, formatShare } from "../ui/format";
 import { Frame, type View } from "../ui/frame";
 import { useApi } from "../ui/use-api";
 import { type Background, openBackground } from "./background";
@@ -18,8 +18,6 @@ const ONLY = [["clicks", "All clicks"], ["rage", "Rage clicks"], ["dead", "Dead 
 type Only = (typeof ONLY)[number][0];
 
 export const HeatmapsPage = () => <Frame title="Heatmaps">{(view) => <Heatmaps {...view} />}</Frame>;
-
-const percent = (share: number) => `${(share * 100).toFixed(share > 0 && share < 0.1 ? 1 : 0)}%`;
 
 function Heatmaps({ site, from, to, query, setQuery }: View) {
   const range = new URLSearchParams({ site: site.id, from, to });
@@ -277,7 +275,7 @@ function Elements({ groups, weigh, total, selected, onSelect }: ElementsProps) {
     <section className="panel" aria-labelledby="elements">
       <h2 id="elements">Clicked elements</h2>
       {selected && counts.has(selected) && (
-        <p role="status"><strong>{formatCount(counts.get(selected)!, "click")}, {percent(total ? counts.get(selected)! / total : 0)}</strong><br />on <code>{selected}</code></p>
+        <p role="status"><strong>{formatCount(counts.get(selected)!, "click")}, {formatShare(total ? counts.get(selected)! / total : 0)}</strong><br />on <code>{selected}</code></p>
       )}
       {listed.length === 0 && <p>None on these dates.</p>}
       {listed.length > 0 && (
@@ -286,7 +284,7 @@ function Elements({ groups, weigh, total, selected, onSelect }: ElementsProps) {
             <li key={selector}>
               <button type="button" aria-pressed={selector === selected} onClick={() => onSelect(selector === selected ? undefined : selector)}>
                 <span>{count.toLocaleString()}</span>
-                <span className="kind">{percent(count / total)}</span>
+                <span className="kind">{formatShare(count / total)}</span>
                 <span>{selector}</span>
               </button>
             </li>
@@ -305,7 +303,7 @@ function Depths({ data }: { data: Heatmap }) {
         <thead><tr><th scope="col">Depth of the page</th><th scope="col">Page views</th></tr></thead>
         <tbody>
           {Array.from({ length: 10 }, (_, i) => (i + 1) * 10).map((pct) => (
-            <tr key={pct}><td>{pct}%</td><td>{percent(shareReaching(data.depths!, pct))}</td></tr>
+            <tr key={pct}><td>{pct}%</td><td>{formatShare(shareReaching(data.depths!, pct))}</td></tr>
           ))}
         </tbody>
       </table>

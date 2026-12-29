@@ -12,4 +12,5 @@ import "./workers/sites.ts";
 import "./workers/api.ts";
 import "./workers/heatmap.ts";
 import "./workers/recordings.ts";
+import "./workers/stats.ts";
 import "./workers/sessions.ts";
