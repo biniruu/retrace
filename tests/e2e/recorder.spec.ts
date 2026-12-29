@@ -226,6 +226,8 @@ test.describe("limits", () => {
 
     await page.mouse.move(20, 20);
     await pass(page, 20_000);
+    // A chunk that the server could not store is sent again later, by the same clock.
+    for (let tries = 0; tries < 6 && snapshots(sessionId) < 2; tries++) await pass(page, 10_000);
     expect(chunksOf(sessionId).length).toBeGreaterThan(count);
     expect(snapshots(sessionId)).toBe(2);
   });
